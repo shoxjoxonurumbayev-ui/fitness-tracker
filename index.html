@@ -836,6 +836,112 @@ function beep(){
 document.querySelectorAll(".timer [data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
 document.getElementById("timerStop").onclick = ()=>{ clearInterval(timerInt); clock.className="clock"; clock.textContent="1:30"; document.getElementById("timerLabel").textContent="Отдых между подходами"; };
 
+/* ======================= ЗАМЕРЫ ТЕЛА ======================= */
+const MEAS=[
+ {k:"weight",n:"Вес",u:"кг",down:1,tip:"Утром натощак, после туалета, в одном белье. На одних и тех же весах."},
+ {k:"waist",n:"Талия",u:"см",down:1,tip:"Самое узкое место над пупком. Живот не втягивать, мерить на спокойном выдохе."},
+ {k:"belly",n:"Живот (по пупку)",u:"см",down:1,tip:"Строго по линии пупка, расслабленно, на выдохе. Главный показатель, как уходит живот."},
+ {k:"hips",n:"Ягодицы",u:"см",down:1,tip:"По самой выступающей части ягодиц, ноги вместе, лента параллельно полу."},
+ {k:"chest",n:"Грудь",u:"см",down:0,tip:"По самой выступающей точке груди, руки опущены, спокойное дыхание."},
+ {k:"arm",n:"Плечо (бицепс)",u:"см",down:0,tip:"Середина плеча между локтем и плечевым суставом, рука опущена и расслаблена. Мерить одну и ту же руку."},
+ {k:"thigh",n:"Бедро",u:"см",down:0,tip:"Самое широкое место бедра сразу под ягодицей, стоя, нога расслаблена. Одна и та же нога."},
+ {k:"calf",n:"Икра",u:"см",down:0,tip:"Самое широкое место голени, стоя, вес на обеих ногах."},
+ {k:"neck",n:"Шея",u:"см",down:0,tip:"Чуть ниже кадыка, голову держать прямо, лента не давит."}
+];
+const MN=Object.fromEntries(MEAS.map(m=>[m.k,m]));
+let mKind="weight";
+function series(k){return (db.body||[]).filter(b=>b[k]!==""&&b[k]!=null&&!isNaN(parseFloat(b[k]))).map(b=>({x:dnum(b.date),y:parseFloat(b[k])})).sort((a,b)=>a.x-b.x);}
+function mChart(k){
+  const M=MN[k],g=db.goal||{},target=parseFloat(g[k]),pts=series(k);
+  if(!pts.length) return `<div class="muted" style="padding:10px 0">Нет замеров «${M.n}». Внеси первый ниже.</div>`;
+  const hasPlan=!isNaN(target)&&g.date&&dnum(g.date)>pts[0].x;
+  const x0=pts[0].x,y0=pts[0].y,today=dnum(todayStr()),x1=hasPlan?dnum(g.date):pts[pts.length-1].x;
+  const xs=[x0,x1,today,...pts.map(p=>p.x)],ys=[...pts.map(p=>p.y),...(hasPlan?[target]:[])];
+  let xmin=Math.min(...xs),xmax=Math.max(...xs); if(xmax===xmin)xmax=xmin+7;
+  const span=Math.max(...ys)-Math.min(...ys)||2,ymin=Math.min(...ys)-span*0.15,ymax=Math.max(...ys)+span*0.15;
+  const W=320,H=150,L=36,R=10,T=10,B=22,X=x=>L+(x-xmin)/(xmax-xmin)*(W-L-R),Y=y=>T+(ymax-y)/(ymax-ymin)*(H-T-B);
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+  for(let i=0;i<=3;i++){const yv=ymin+(ymax-ymin)*i/3;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(yv).toFixed(1)}" y2="${Y(yv).toFixed(1)}" stroke="#2a2f3a"/><text x="${L-4}" y="${(Y(yv)+4).toFixed(1)}" fill="#9aa3b2" font-size="10" text-anchor="end">${yv.toFixed(span<6?1:0)}</text>`;}
+  if(hasPlan) s+=`<line x1="${X(x0).toFixed(1)}" y1="${Y(y0).toFixed(1)}" x2="${X(x1).toFixed(1)}" y2="${Y(target).toFixed(1)}" stroke="#4da3ff" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  if(today>=xmin&&today<=xmax) s+=`<line x1="${X(today).toFixed(1)}" x2="${X(today).toFixed(1)}" y1="${T}" y2="${H-B}" stroke="#ffb547" stroke-dasharray="2 3"/><text x="${X(today).toFixed(1)}" y="${H-8}" fill="#ffb547" font-size="10" text-anchor="middle">сегодня</text>`;
+  s+=`<polyline fill="none" stroke="#3ddc97" stroke-width="2.5" points="${pts.map(p=>X(p.x).toFixed(1)+","+Y(p.y).toFixed(1)).join(" ")}"/>`;
+  pts.forEach(p=>{s+=`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.5" fill="#3ddc97"/>`;});
+  s+=`<text x="${L}" y="${H-8}" fill="#9aa3b2" font-size="10">${fmtD(xmin)}</text>${Math.abs(X(today)-X(xmax))>40?`<text x="${W-R}" y="${H-8}" fill="#9aa3b2" font-size="10" text-anchor="end">${fmtD(xmax)}</text>`:""}</svg>`;
+  const last=pts[pts.length-1],sign=v=>(v>0?"+":"")+v.toFixed(1),d=last.y-y0;
+  s+=`<div class="er">`;
+  if(hasPlan){
+    const plan=x=>y0+(target-y0)*Math.min(1,Math.max(0,(x-x0)/(x1-x0))),now=Math.min(Math.max(today,x0),x1),expNow=plan(now),diff=last.y-plan(last.x),good=(target<y0)?diff<=0.05:diff>=-0.05;
+    s+=`<div><span class="dot" style="background:#4da3ff"></span>Ожидание на сегодня: <b>${expNow.toFixed(1)} ${M.u}</b> (${sign(expNow-y0)})</div>
+        <div><span class="dot" style="background:#3ddc97"></span>Реальность (${fmtD(last.x)}): <b>${last.y.toFixed(1)} ${M.u}</b> (${sign(d)})</div>
+        <div class="${good?"ok":"bad"}">${good?"✅ Идёшь по плану или быстрее":"⚠️ Отстаёшь от плана на "+Math.abs(diff).toFixed(1)+" "+M.u}</div>
+        <div class="muted">Цель: ${target} ${M.u} к ${fmtD(x1)}. Осталось: ${Math.abs(target-last.y).toFixed(1)} ${M.u}</div>`;
+  }else{
+    s+=`<div><span class="dot" style="background:#3ddc97"></span>Сейчас: <b>${last.y.toFixed(1)} ${M.u}</b> · с начала (${fmtD(x0)}): <b>${sign(d)} ${M.u}</b></div>`;
+    if(k==="weight"||k==="waist") s+=`<div class="muted">Укажи цель выше — появится синяя линия плана.</div>`;
+  }
+  return s+`</div>`;
+}
+function measTable(){
+  const rows=MEAS.map(M=>{const p=series(M.k);if(!p.length)return "";const a=p[0].y,b=p[p.length-1].y,d=b-a;
+    const col=Math.abs(d)<0.05?"var(--muted)":(M.down?(d<0?"var(--accent)":"var(--warn)"):"#4da3ff");
+    return `<tr><td>${M.n}</td><td><b>${b.toFixed(1)}</b> ${M.u}</td><td style="color:${col};font-weight:600">${(d>0?"+":"")+d.toFixed(1)}</td></tr>`;}).join("");
+  return rows?`<table class="mt"><tr><th>Часть тела</th><th>Сейчас</th><th>С начала</th></tr>${rows}</table><div class="muted" style="margin-top:4px">Зелёным — уменьшение там, где нужно худеть; синим — изменение мышечных объёмов.</div>`:"";
+}
+function renderHistory(){
+  const body=(db.body||[]).slice().reverse(),hist=db.history.slice().reverse(),g=db.goal||{};
+  let h=`<div class="card"><h2>🎯 Ожидание и реальность</h2>
+    <div class="muted">Синяя пунктирная линия — план к цели, зелёная — твои реальные замеры.</div>
+    <div class="grid3">
+      <label>Цель: вес, кг<input id="gWeight" inputmode="decimal" value="${esc(g.weight)}"></label>
+      <label>Цель: талия, см<input id="gWaist" inputmode="decimal" value="${esc(g.waist)}"></label>
+      <label>К дате<input id="gDate" type="date" value="${esc(g.date)}"></label>
+    </div>
+    <button class="btn main" id="saveGoal" style="width:100%;margin-top:8px">Сохранить цель</button>
+    <div class="chips">${MEAS.map(M=>`<button data-mk="${M.k}" class="${mKind===M.k?"on":""}">${M.n}</button>`).join("")}</div>
+    <div style="margin-top:8px">${mChart(mKind)}</div></div>`;
+  h+=`<div class="card"><h2>📏 Замеры тела</h2>
+    <div class="muted">Мерь раз в неделю в один и тот же день, утром натощак, одной и той же мягкой лентой. Лента прилегает плотно, но не давит. Нажми «?» — подскажет, где мерить.</div>
+    ${measTable()}
+    <label class="ml">Дата<input id="mDate" type="date" value="${todayStr()}"></label>
+    <div class="mgrid">${MEAS.map(M=>`<div class="mf"><label><span>${M.n}, ${M.u} <button class="q" data-tipm="${M.k}">?</button></span><input id="m_${M.k}" inputmode="decimal" placeholder="—"></label><div class="mtip hidden" id="tip_${M.k}">${M.tip}</div></div>`).join("")}</div>
+    <button class="btn main" id="saveMeas" style="width:100%;margin-top:10px">Сохранить замеры</button>
+    <div class="muted" style="margin-top:6px">Можно заполнить не все поля — сохранятся только введённые.</div>
+    <details style="margin-top:10px"><summary>Все записи (${body.length})</summary>
+    ${body.length?body.map((b,i)=>`<div class="hist-item">${esc(b.date)}: ${MEAS.filter(M=>b[M.k]!==undefined&&b[M.k]!=="").map(M=>`${M.n.split(" ")[0].toLowerCase()} ${esc(b[M.k])}`).join(" · ")||"—"} <button class="btn small" data-delbody="${body.length-1-i}" style="float:right;padding:2px 8px">✕</button></div>`).join(""):`<div class="muted">Пока нет замеров.</div>`}
+    </details></div>`;
+  h+=`<div class="card"><h2>🏋️ Тренировки</h2>`;
+  h+=hist.length?hist.map(x=>`<div class="hist-item"><b>${esc(x.date)}</b> · Вариант ${esc(x.variant)} · ${esc(x.title)}<div class="muted">Выполнено ${esc(x.pct)}%</div></div>`).join(""):`<div class="muted">Пока пусто. Нажми «Завершить тренировку» после занятия.</div>`;
+  h+=`</div><div class="card" id="cloudCard"></div>`;
+  h+=`<div class="card"><h2>💾 Резервная копия</h2>
+    <div class="muted">Скопируй копию и сохрани её (например, в Заметках). На новом телефоне вставь её сюда и нажми «Восстановить».</div>
+    <div class="row"><button class="btn" id="exportBtn" style="flex:1">Скопировать копию</button></div>
+    <textarea id="backupTxt" placeholder="Сюда вставь копию для восстановления" rows="3"></textarea>
+    <div class="row"><button class="btn main" id="importBtn" style="flex:1">Восстановить из копии</button></div>
+    <div class="row"><button class="btn" id="resetBtn" style="color:var(--danger);flex:1">Очистить всё</button></div></div>`;
+  document.getElementById("page-history").innerHTML=h;
+  if(window.renderCloud) renderCloud();
+}
+const _rr=renderRules;
+renderRules=function(){_rr();const cards=document.querySelectorAll("#page-rules .card");const c=cards[cards.length-1];
+  if(c)c.innerHTML=`<h2>📏 Как следить за результатом</h2><ul class="rules"><li>Раз в неделю утром натощак: вес и замеры тела.</li><li>Главное — <b>живот по пупку</b> и <b>талия</b>: они показывают, как уходит жир с живота.</li><li>Вес может стоять, если жир уходит, а мышцы растут, — смотри на сантиметры.</li><li>Нормальный темп похудения — 0,5–1 кг в неделю.</li><li>Фото раз в 2–4 недели в одинаковом свете.</li></ul><button class="btn main" id="goMeas" style="width:100%;margin-top:8px">Внести замеры</button>`;};
+(function(){const st=document.createElement("style");st.textContent=`.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}.chips button{border:1px solid var(--line);background:var(--card2);color:var(--muted);border-radius:20px;padding:7px 11px;font-size:13px}.chips button.on{background:var(--accent2);color:#04203f;border-color:var(--accent2);font-weight:700}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.mf label,.ml{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}.ml{margin-top:10px}.mf input,.ml input{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:16px;width:100%}
+.q{display:inline-block;margin-left:4px;width:20px;height:20px;border-radius:50%;border:1px solid var(--line);background:var(--card2);color:var(--accent2);font-size:12px;padding:0;line-height:18px}.mtip{font-size:12px;color:#c7ccd6;background:var(--card2);border-radius:8px;padding:6px 8px;margin-top:4px}
+.mt{width:100%;border-collapse:collapse;margin-top:10px;font-size:14px}.mt th{text-align:left;color:var(--muted);font-weight:500;font-size:12px;padding:4px}.mt td{padding:6px 4px;border-top:1px solid var(--line)}
+details summary{cursor:pointer;color:var(--accent2);font-weight:600}`;document.head.appendChild(st);})();
+document.querySelector("main").addEventListener("click",e=>{
+  const t=e.target;
+  if(t.dataset.mk){mKind=t.dataset.mk;renderHistory();return;}
+  if(t.dataset.tipm){document.getElementById("tip_"+t.dataset.tipm).classList.toggle("hidden");e.preventDefault();return;}
+  if(t.id==="goMeas"){page="history";renderAll();setTimeout(()=>{const m=document.getElementById("mDate");m&&m.scrollIntoView({block:"center"});},50);return;}
+  if(t.id==="saveMeas"){
+    const date=document.getElementById("mDate").value||todayStr(),rec={date};let any=false;
+    MEAS.forEach(M=>{const v=document.getElementById("m_"+M.k).value.replace(",",".").trim();if(v!==""&&!isNaN(parseFloat(v))){rec[M.k]=v;any=true;}});
+    if(!any){alertBox("Введи хотя бы одно значение");return;}
+    db.body=db.body||[];const ex=db.body.find(b=>b.date===date);if(ex)Object.assign(ex,rec);else db.body.push(rec);
+    db.body.sort((a,b)=>a.date<b.date?-1:1);save();alertBox("Замеры сохранены ✅");renderHistory();return;}
+});
+
 /* ======================= ОБЛАКО (Firebase) ======================= */
 const FB_CONFIG={apiKey:"AIzaSyDxiDrkVrUx2audU4aJX7mD7tlIQ_LWb3I",authDomain:"fitness-jahon.firebaseapp.com",projectId:"fitness-jahon",storageBucket:"fitness-jahon.firebasestorage.app",messagingSenderId:"99184666047",appId:"1:99184666047:web:a7d6aa8d97a4c9ef0e2d0a"};
 const cloud={ready:false,user:null,status:"Загрузка…",last:null,err:null};

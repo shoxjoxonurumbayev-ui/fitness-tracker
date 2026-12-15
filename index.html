@@ -484,13 +484,13 @@ const CARDIO = {
 
 const PLAN = {
   A: {
-    tue: {title:"Вторник — Ноги + пресс", ex:["smithsquat","legpress","legext","legcurl","calfmachine","kickback","abcrunch","plank"], cardio:"bike"},
-    thu: {title:"Четверг — Грудь, плечи, трицепс + пресс", ex:["chestpress","inclinepress","pecdeck","shoulderpress","lateralm","triceps","dips","captain"], cardio:"walk"},
-    sat: {title:"Суббота — Спина, бицепс + пресс", ex:["pulldown","row","hammerrow","pullup","facepull","cablecurl","hyper","captain"], cardio:"ellip"}
+    tue: {title:"Вторник — Ноги + пресс", ex:["smithsquat","legcurl","legpress","kickback","legext","calfmachine","abcrunch","plank"], cardio:"bike", note:"Порядок чередует перед и зад бедра, чтобы ноги не «забивались». Отдых: после тяжёлых (первые 2–3 упражнения) 2–3 мин, после остальных 60–90 сек. Пей воду между подходами."},
+    thu: {title:"Четверг — Грудь, плечи, трицепс + пресс", ex:["chestpress","lateralm","inclinepress","captain","shoulderpress","pecdeck","dips","triceps"], cardio:"walk", note:"Тяжёлые жимы чередуются с лёгкими упражнениями и прессом — плечи и трицепс успевают отдохнуть. Отдых: после тяжёлых (первые 2–3 упражнения) 2–3 мин, после остальных 60–90 сек. Пей воду между подходами."},
+    sat: {title:"Суббота — Спина, бицепс + пресс", ex:["pulldown","facepull","row","captain","hammerrow","hyper","pullup","cablecurl"], cardio:"ellip", note:"Тяги чередуются с лёгкими упражнениями, бицепс — в конце, когда спина уже отработала. Отдых: после тяжёлых (первые 2–3 упражнения) 2–3 мин, после остальных 60–90 сек. Пей воду между подходами."}
   },
   B: {
-    thu: {title:"Четверг — Грудь, плечи + перед бедра", ex:["smithsquat","chestpress","legpress","pecdeck","shoulderpress","lateralm","triceps","legext","abcrunch"], from:["smithsquat","legpress","legext","abcrunch"], cardio:"walk", note:"Отведение рук и трицепс можно делать суперсетом (подряд, без отдыха), чтобы уложиться в 2 часа."},
-    sat: {title:"Суббота — Спина + зад бедра, ягодицы", ex:["legcurl","pulldown","row","hammerrow","kickback","calfmachine","facepull","cablecurl","plank"], from:["legcurl","kickback","calfmachine","plank"], cardio:"bike", note:"Подъём на носки и тягу каната к лицу можно делать суперсетом."}
+    thu: {title:"Четверг — Грудь, плечи, руки + перед бедра", ex:["smithsquat","chestpress","legpress","shoulderpress","legext","inclinepress","lateralm","abcrunch","pecdeck","dips","triceps"], from:["smithsquat","legpress","legext","abcrunch"], cardio:"walk", dur:"≈3 часа: разминка 15 мин · силовая 110–120 мин · кардио 25 мин · заминка 10 мин", note:"Ноги и верх чередуются: пока работают ноги — отдыхают руки, и наоборот. Отдых: после тяжёлых (первые 2–3 упражнения) 2–3 мин, после остальных 60–90 сек. Пей воду между подходами."},
+    sat: {title:"Суббота — Спина, бицепс + зад бедра, ягодицы", ex:["legcurl","pulldown","kickback","row","calfmachine","hammerrow","facepull","pullup","hyper","cablecurl","plank"], from:["legcurl","kickback","calfmachine","plank"], cardio:"bike", dur:"≈3 часа: разминка 15 мин · силовая 110–120 мин · кардио 25 мин · заминка 10 мин", note:"Ноги и спина чередуются, чтобы не уставать. Отдых: после тяжёлых (первые 2–3 упражнения) 2–3 мин, после остальных 60–90 сек. Пей воду между подходами."}
   }
 };
 
@@ -982,7 +982,7 @@ function renderWorkout(){
   const p = PLAN[db.variant][db.day], s = sess();
   const pct = countProgress();
   let h = `<div class="card"><h2>${p.title}</h2>
-    <div class="muted">≈2 часа: разминка 15 мин · силовая 70–75 мин · кардио 20–25 мин · заминка 10 мин</div>
+    <div class="muted">${p.dur||"≈2 часа: разминка 15 мин · силовая 70–75 мин · кардио 20–25 мин · заминка 10 мин"}</div>
     ${db.variant==="B" ? `<div class="muted" style="margin-top:6px">Упражнения с меткой <span class="tag">из Вт</span> перенесены со вторника.</div>`:""}
     ${p.note ? `<div class="muted" style="margin-top:6px">💡 ${p.note}</div>`:""}
     <div class="muted" style="margin-top:6px">🔄 Кнопка «Аналоги» — чем заменить упражнение: тренажёр ↔ гантели ↔ блок.</div>

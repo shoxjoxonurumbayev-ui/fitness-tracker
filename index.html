@@ -67,6 +67,16 @@ ul.rules li{margin:4px 0}
 .tabs-bottom button{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);padding:7px;border-radius:9px;font-size:13px}
 .tabs-bottom button.on{color:var(--text);border-color:var(--accent2)}
 .hidden{display:none}
+.grid3{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.grid3 label{font-size:12px;color:var(--muted);display:flex;flex-direction:column;gap:4px}
+.grid3 label:last-child{grid-column:1/-1}
+.grid3 input,.inp,textarea{background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:10px;font-size:16px;width:100%;font-family:inherit}
+textarea{margin-top:8px;font-size:13px}
+.chart{width:100%;height:auto;background:var(--card2);border-radius:10px}
+.er{margin-top:8px;font-size:14px;display:flex;flex-direction:column;gap:4px}
+.er .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.er .ok{color:var(--accent);font-weight:600}.er .bad{color:var(--warn);font-weight:600}
+
 /* мобильная версия */
 body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
 header{padding:10px 12px 8px;padding-top:calc(10px + env(safe-area-inset-top))}
@@ -91,6 +101,8 @@ main{padding:10px 12px}
 .anim{display:flex;gap:10px;align-items:center;margin-top:10px;background:var(--card2);border-radius:12px;padding:6px}
 .anim svg{width:150px;height:128px;flex:none}
 .anim .side{flex:1;font-size:13px;color:#c7ccd6}
+.mus{color:#ff8a8a;font-weight:600;margin-bottom:4px}
+.anim svg{background:linear-gradient(#232833,#1a1e26);border-radius:10px}
 .anim a{display:inline-block;margin-top:6px;color:var(--accent2);text-decoration:none;font-weight:600}
 @media (min-width:520px){.anim svg{width:190px;height:162px}}
 
@@ -126,158 +138,296 @@ main{padding:10px 12px}
 </div>
 
 <script>
-/* ======================= АНИМАЦИИ УПРАЖНЕНИЙ ======================= */
-const RIG = {T:44, TH:36, SN:34, UA:26, FA:24, NECK:5, HEAD:9};
+/* ======================= РЕАЛИСТИЧНАЯ АНИМАЦИЯ ======================= */
+const RIG={T:44,TH:36,SN:34,UA:26,FA:24,NECK:6,HEAD:9.5};
+const SVGNS="http://www.w3.org/2000/svg";
+const C={skin:"#e2b48e",skinD:"#b9875f",shirt:"#2f6fde",shirtD:"#1f4fa8",shorts:"#262c38",shortsD:"#191d26",shoe:"#f1f3f6",sole:"#4a4f58",hair:"#2a1c12",
+  metal:"#9aa3ae",metalD:"#5f6773",metalL:"#d5dbe2",pad:"#262a31",padL:"#3d444f",plate:"#3b4250",plateL:"#59616f",cable:"#c9d1db",muscle:"#ff4d4d"};
 function dirA(a){const r=a*Math.PI/180;return [Math.sin(r),-Math.cos(r)];}
 function add(a,b,k=1){return [a[0]+b[0]*k,a[1]+b[1]*k];}
+function sub(a,b){return [a[0]-b[0],a[1]-b[1]];}
+function len(v){return Math.hypot(v[0],v[1]);}
+function norm(v){const l=len(v)||1;return [v[0]/l,v[1]/l];}
+function lerp(a,b,t){return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];}
 function ik(a,b,l1,l2,s){
-  let dx=b[0]-a[0], dy=b[1]-a[1]; let d=Math.hypot(dx,dy)||0.001;
-  const ux=dx/d, uy=dy/d;
-  const dd=Math.min(l1+l2-0.05, Math.max(Math.abs(l1-l2)+0.05, d));
-  const x=(l1*l1-l2*l2+dd*dd)/(2*dd), h=Math.sqrt(Math.max(0,l1*l1-x*x));
-  const j=[a[0]+ux*x+s*uy*h, a[1]+uy*x-s*ux*h];
-  return [j,[a[0]+ux*dd,a[1]+uy*dd]];
+  let dx=b[0]-a[0],dy=b[1]-a[1];let d=Math.hypot(dx,dy)||0.001;const ux=dx/d,uy=dy/d;
+  const dd=Math.min(l1+l2-0.05,Math.max(Math.abs(l1-l2)+0.05,d));
+  const x=(l1*l1-l2*l2+dd*dd)/(2*dd),h=Math.sqrt(Math.max(0,l1*l1-x*x));
+  return [[a[0]+ux*x+s*uy*h,a[1]+uy*x-s*ux*h],[a[0]+ux*dd,a[1]+uy*dd]];
 }
 function lerpObj(a,b,k){
-  if (typeof a==="number" && typeof b==="number") return a+(b-a)*k;
-  if (Array.isArray(a) && Array.isArray(b)) return a.map((v,i)=>lerpObj(v,b[i],k));
-  if (a && typeof a==="object" && b && typeof b==="object"){const o={};for(const key in a){o[key]= key in b? lerpObj(a[key],b[key],k): a[key];}return o;}
+  if(typeof a==="number"&&typeof b==="number")return a+(b-a)*k;
+  if(Array.isArray(a)&&Array.isArray(b))return a.map((v,i)=>lerpObj(v,b[i],k));
+  if(a&&typeof a==="object"&&b&&typeof b==="object"){const o={};for(const key in a)o[key]=key in b?lerpObj(a[key],b[key],k):a[key];return o;}
   return a;
 }
 
 function solveSide(p){
-  const td=dirA(p.t||0), front=[-td[1],td[0]];
-  const hip=p.hip, sh=add(hip,td,RIG.T), head=add(hip,td,RIG.T+RIG.NECK+RIG.HEAD);
-  const hand = p.chest ? add(add(hip,td,30),front,13) : p.hand;
-  const hand2 = p.hand2 || (p.chest ? add(add(hip,td,30),front,11) : hand);
+  const td=dirA(p.t||0),fr=[-td[1],td[0]];
+  const hip=p.hip,sh=add(hip,td,RIG.T),neck=add(hip,td,RIG.T+RIG.NECK),head=add(add(hip,td,RIG.T+RIG.NECK+RIG.HEAD),fr,1.5);
+  const chest=add(add(hip,td,30),fr,11);
+  const hand=p.handRel?add(sh,p.handRel):p.hand;
+  const hand2=p.hand2||hand;
   const [el,ha]=ik(sh,hand,RIG.UA,RIG.FA,p.eb??-1);
   const [el2,ha2]=ik(sh,hand2,RIG.UA,RIG.FA,p.eb2??(p.eb??-1));
   const [kn,ft]=ik(hip,p.foot,RIG.TH,RIG.SN,p.kb??1);
   const [kn2,ft2]=ik(hip,p.foot2||p.foot,RIG.TH,RIG.SN,p.kb2??(p.kb??1));
-  const fd=dirA(p.fo??90), fd2=dirA(p.fo2??(p.fo??90));
-  return {hip,sh,head,el,ha,el2,ha2,kn,ft,kn2,ft2,toe:add(ft,fd,11),toe2:add(ft2,fd2,11),neck:add(hip,td,RIG.T+RIG.NECK)};
+  const toe=p.toe||add(ft,dirA(p.fo??90),12), toe2=p.toe2||add(ft2,dirA(p.fo2??(p.fo??90)),12);
+  return {td,fr,hip,sh,neck,head,chest,el,ha,el2,ha2,kn,ft,kn2,ft2,toe,toe2,
+    back:add(add(hip,td,22),fr,-12),backHi:add(add(hip,td,40),fr,-11),backLo:add(add(hip,td,4),fr,-11)};
 }
 function solveFront(p){
   const y=p.dy||0;
-  const shR=[116,42+y], shL=[84,42+y], hipR=[109,82+y], hipL=[91,82+y];
-  const hR=p.hand, hL=[200-p.hand[0],p.hand[1]];
-  const [elR,haR]=ik(shR,hR,RIG.UA,RIG.FA,p.eb??1);
-  const [elL0,haL0]=ik([200-shL[0],shL[1]],[200-hL[0],hL[1]],RIG.UA,RIG.FA,p.eb??1);
-  const elL=[200-elL0[0],elL0[1]], haL=[200-haL0[0],haL0[1]];
-  const fR=[113,148], fL=[87,148];
-  const [knR,ftR]=ik(hipR,fR,RIG.TH,RIG.SN,-1);
-  const [knL0,ftL0]=ik([200-hipL[0],hipL[1]],[200-fL[0],fL[1]],RIG.TH,RIG.SN,-1);
-  return {front:true,shR,shL,hipR,hipL,elR,haR,elL,haL:haL,knR,ftR,knL:[200-knL0[0],knL0[1]],ftL:[200-ftL0[0],ftL0[1]],
-          head:[100,22+y],neck:[100,35+y]};
+  const shR=[117,44+y],shL=[83,44+y],hipR=[109,86+y],hipL=[91,86+y];
+  const mir=q=>[200-q[0],q[1]];
+  const [elR,haR]=ik(shR,p.hand,RIG.UA,RIG.FA,p.eb??1);
+  const [elL0,haL0]=ik(mir(shL),p.hand,RIG.UA,RIG.FA,p.eb??1);
+  const ftR=p.foot||[114,148];
+  const [knR,ftR2]=ik(hipR,ftR,RIG.TH,RIG.SN,-1);
+  const [knL0,ftL0]=ik(mir(hipL),ftR,RIG.TH,RIG.SN,-1);
+  return {front:true,shR,shL,hipR,hipL,elR,haR,elL:mir(elL0),haL:mir(haL0),knR,ftR:ftR2,knL:mir(knL0),ftL:mir(ftL0),head:[100,21+y],neck:[100,34+y]};
 }
 
-const BENCH_FLAT=[[34,118,146,118],[44,118,44,149],[136,118,136,149]];
-const ANIM = {
-  squat:{f:[{hip:[100,80],t:2,foot:[106,148],chest:1},{hip:[80,113],t:30,foot:[106,148],chest:1}],eq:{db:"chest"}},
-  rdl:{f:[{hip:[100,80],t:0,foot:[104,148],hand:[102,86]},{hip:[82,86],t:78,foot:[104,148],hand:[128,125]}],eq:{db:1}},
-  legpress:{f:[{hip:[70,120],t:-58,foot:[100,76],hand:[74,116],eb:1,kb:-1},{hip:[70,120],t:-58,foot:[118,64],hand:[74,116],eb:1,kb:-1}],
-    eq:{lines:[[14,90,80,128],[80,128,80,150],[40,104,40,150]],platform:1}},
-  lunge:{f:[{hip:[95,86],t:2,foot:[127,148],foot2:[63,148],hand:[97,92],fo2:120},{hip:[95,113],t:4,foot:[127,148],foot2:[63,148],hand:[98,119],fo2:120}],eq:{db:1}},
-  legcurl:{f:[{hip:[112,110],t:-90,foot:[178,110],hand:[52,122],fo:180,eb:1},{hip:[112,110],t:-90,foot:[132,80],hand:[52,122],fo:180,eb:1}],
-    eq:{lines:[[30,118,160,118],[50,118,50,149],[150,118,150,149]],pad:"foot"}},
-  calf:{f:[{hip:[100,80],t:0,foot:[104,148],hand:[102,86],toe:1},{hip:[100,72],t:0,foot:[104,140],hand:[102,78],fo:135}],eq:{db:1,step:1}},
-  plank:{f:[{hip:[96,124],t:78,foot:[28,140],hand:[160,147],eb:1,fo:180},{hip:[96,121],t:79,foot:[28,140],hand:[160,147],eb:1,fo:180}],dur:3},
-  deadbug:{f:[{hip:[118,140],t:-90,foot:[150,104],foot2:[152,102],hand:[72,92],hand2:[74,92],kb:-1,kb2:-1,eb:1,eb2:1,fo:20,fo2:20},
-              {hip:[118,140],t:-90,foot:[182,136],foot2:[152,102],hand:[72,92],hand2:[26,128],kb:-1,kb2:-1,eb:1,eb2:1,fo:30,fo2:20}]},
-  bench:{f:[{hip:[112,111],t:-90,foot:[152,148],hand:[70,62],eb:1},{hip:[112,111],t:-90,foot:[152,148],hand:[72,96],eb:1}],eq:{db:1,lines:BENCH_FLAT}},
-  incline:{f:[{hip:[112,114],t:-58,foot:[152,148],hand:[82,42],eb:1},{hip:[112,114],t:-58,foot:[152,148],hand:[84,80],eb:1}],
-    eq:{db:1,lines:[[118,120,60,84],[118,120,118,149],[70,92,70,149]]}},
-  ohp:{f:[{hip:[96,112],t:0,foot:[136,148],hand:[108,62],eb:-1},{hip:[96,112],t:0,foot:[136,148],hand:[100,20],eb:-1}],
-    eq:{db:1,lines:[[80,116,130,116],[86,116,86,149],[124,116,124,149],[84,116,84,60]]}},
-  fly:{front:1,f:[{hand:[162,48],eb:-1},{hand:[106,74],eb:-1}],eq:{cable:[196,4]}},
-  lateral:{front:1,f:[{hand:[124,90],eb:1},{hand:[164,46],eb:1}],eq:{db:1}},
-  triceps:{f:[{hip:[96,80],t:12,foot:[102,148],hand:[128,56],eb:-1},{hip:[96,80],t:12,foot:[102,148],hand:[112,86],eb:-1}],eq:{cable:[142,-6],handle:1}},
-  kneeraise:{nofloor:1,f:[{hip:[100,92],t:0,foot:[102,160],hand:[101,1],eb:-1},{hip:[100,92],t:-6,foot:[134,124],hand:[101,1],eb:-1}],eq:{pullbar:1}},
-  sideplank:{f:[{hip:[98,118],t:66,foot:[28,146],hand:[160,146],hand2:[146,54],eb:-1,eb2:1,fo:180},{hip:[98,114],t:66,foot:[28,146],hand:[160,146],hand2:[146,54],eb:-1,eb2:1,fo:180}],dur:3},
-  pulldown:{f:[{hip:[94,116],t:-6,foot:[134,148],hand:[94,26],eb:-1},{hip:[94,116],t:-10,foot:[134,148],hand:[100,74],eb:-1}],
-    eq:{cable:[96,-10],handle:1,lines:[[76,120,118,120],[96,120,96,149],[116,96,140,96]]}},
-  row:{f:[{hip:[70,118],t:12,foot:[126,122],hand:[118,98],eb:-1,fo:30},{hip:[70,118],t:-6,foot:[126,122],hand:[80,104],eb:-1,fo:30}],
-    eq:{cable:[198,104],handle:1,lines:[[46,122,96,122],[70,122,70,149],[134,108,134,149]]}},
-  dbrow:{f:[{hip:[82,84],t:88,foot:[86,148],hand:[130,132],hand2:[142,118],eb:-1,eb2:-1},{hip:[82,84],t:88,foot:[86,148],hand:[114,100],hand2:[142,118],eb:1,eb2:-1}],
-    eq:{db:"hand",lines:[[118,122,188,122],[126,122,126,149],[180,122,180,149]]}},
-  hipthrust:{f:[{hip:[100,138],t:-74,foot:[140,148],hand:[102,128],kb:1},{hip:[100,110],t:-92,foot:[140,148],hand:[102,100],kb:1}],
-    eq:{plate:1,lines:[[22,116,62,116],[26,116,26,149],[58,116,58,149]]}},
-  facepull:{f:[{hip:[90,80],t:-4,foot:[96,148],hand:[138,32],eb:-1},{hip:[90,80],t:-6,foot:[96,148],hand:[100,22],eb:1}],eq:{cable:[198,28],handle:1}},
-  curl:{f:[{hip:[100,80],t:0,foot:[104,148],hand:[103,86],eb:-1},{hip:[100,80],t:0,foot:[104,148],hand:[112,46],eb:-1}],eq:{db:1}},
-  pallof:{f:[{hip:[96,80],t:0,foot:[102,148],hand:[110,58],eb:-1},{hip:[96,80],t:0,foot:[102,148],hand:[144,56],eb:-1}],eq:{cableDepth:1,handle:1}},
-  hyper:{f:[{hip:[104,98],t:135,foot:[44,136],chest:1,fo:200},{hip:[104,98],t:68,foot:[44,136],chest:1,fo:200}],
-    eq:{lines:[[90,104,116,104],[104,104,104,149],[40,140,58,128],[50,134,50,149]]}}
+/* --- примитивы --- */
+function el(tag,attrs,parent){const e=document.createElementNS(SVGNS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e;}
+const f1=v=>v.toFixed(1);
+function poly(g,pts,fill,op){return el("polygon",{points:pts.map(p=>f1(p[0])+","+f1(p[1])).join(" "),fill,opacity:op??1},g);}
+function path(g,d,fill,op){return el("path",{d,fill,opacity:op??1},g);}
+function circ(g,c,r,fill,op){return el("circle",{cx:f1(c[0]),cy:f1(c[1]),r,fill,opacity:op??1},g);}
+function line(g,a,b,w,c,op,cap){return el("line",{x1:f1(a[0]),y1:f1(a[1]),x2:f1(b[0]),y2:f1(b[1]),stroke:c,"stroke-width":w,"stroke-linecap":cap||"round",opacity:op??1},g);}
+function limb(g,a,b,w1,w2,col){
+  const u=norm(sub(b,a)),n=[-u[1],u[0]];
+  poly(g,[add(a,n,w1/2),add(b,n,w2/2),add(b,n,-w2/2),add(a,n,-w1/2)],col);
+  circ(g,a,w1/2,col);circ(g,b,w2/2,col);
+}
+/* мышца на сегменте: side +1/-1 — сторона; t0..t1 — доля длины */
+function muscleSeg(g,a,b,w1,w2,side,t0,t1,op,bulge){
+  const u=norm(sub(b,a)),n=[-u[1]*side,u[0]*side];
+  const A=lerp(a,b,t0),B=lerp(a,b,t1),M=lerp(a,b,(t0+t1)/2);
+  const wa=w1+(w2-w1)*t0,wb=w1+(w2-w1)*t1,wm=(wa+wb)/2;
+  const p1=add(A,n,wa*0.05),p2=add(B,n,wb*0.05),cOut=add(M,n,wm*0.5+(bulge||1.5));
+  const cIn=add(M,n,wm*0.05);
+  path(g,`M${f1(p1[0])},${f1(p1[1])} Q${f1(cOut[0])},${f1(cOut[1])} ${f1(p2[0])},${f1(p2[1])} Q${f1(cIn[0])},${f1(cIn[1])} ${f1(p1[0])},${f1(p1[1])}Z`,C.muscle,op);
+}
+function shoe(g,ank,toe,col,sole){
+  const u=norm(sub(toe,ank)),n=[-u[1],u[0]];
+  const heel=add(ank,u,-4);
+  poly(g,[add(heel,n,-4),add(heel,n,4),add(toe,n,2.5),add(add(toe,u,2),n,-1),add(toe,n,-4.5)],col);
+  line(g,add(heel,n,-4.2),add(toe,n,-4.6),2,sole);
+}
+
+/* --- тренажёры --- */
+function tube(g,pts,w){
+  w=w||5;
+  const d="M"+pts.map(p=>f1(p[0])+","+f1(p[1])).join(" L");
+  el("path",{d,fill:"none",stroke:C.metalD,"stroke-width":w+2,"stroke-linejoin":"round","stroke-linecap":"round"},g);
+  el("path",{d,fill:"none",stroke:C.metal,"stroke-width":w,"stroke-linejoin":"round","stroke-linecap":"round"},g);
+  el("path",{d,fill:"none",stroke:C.metalL,"stroke-width":1.2,"stroke-linejoin":"round","stroke-linecap":"round",opacity:.7},g);
+}
+function padRect(g,cx,cy,w,h,rot){
+  const gg=el("g",{transform:`translate(${f1(cx)},${f1(cy)}) rotate(${f1(rot||0)})`},g);
+  el("rect",{x:f1(-w/2),y:f1(-h/2),width:f1(w),height:f1(h),rx:Math.min(h/2,4),fill:C.pad},gg);
+  el("rect",{x:f1(-w/2+2),y:f1(-h/2+1),width:f1(w-4),height:1.4,rx:.7,fill:C.padL},gg);
+}
+function padAlong(g,a,b,h,off){ // мягкая подушка вдоль отрезка
+  const u=norm(sub(b,a)),n=[-u[1],u[0]];
+  const A=add(a,n,off||0),B=add(b,n,off||0),c=lerp(A,B,.5);
+  padRect(g,c[0],c[1],len(sub(B,A)),h,Math.atan2(u[1],u[0])*180/Math.PI);
+}
+function stack(g,x,y,k){
+  // направляющие
+  tube(g,[[x-2,y-8],[x-2,150]],3);tube(g,[[x+22,y-8],[x+22,150]],3);
+  const lift=k*16;
+  for(let i=0;i<10;i++){
+    const py=y+6+i*8.4-(i<5?lift:0);
+    el("rect",{x:x+1,y:f1(py),width:18,height:7,rx:1.2,fill:C.plate},g);
+    el("rect",{x:x+2,y:f1(py+1),width:16,height:1.2,fill:C.plateL},g);
+  }
+  el("rect",{x:x+7,y:f1(y-2-lift),width:6,height:10,fill:C.metalD},g);
+  return [x+10,y-2-lift];
+}
+function plateDisc(g,c){circ(g,c,13,C.plate);circ(g,c,10.5,"#2f3540");circ(g,c,3,C.metal);}
+function roller(g,c){circ(g,c,5.5,C.pad);circ(g,add(c,[-1.5,-1.5]),1.6,C.padL);}
+function handle(g,c,dir){const d=dir||[0,1];line(g,add(c,d,-6),add(c,d,6),4,C.metalD);line(g,add(c,d,-6),add(c,d,6),2.5,C.metal);}
+
+/* --- поза + сцена --- */
+function resolve(P,a){if(Array.isArray(a))return a;if(typeof a==="string"){const [k,dx,dy]=a.split(/[:,]/);const b=P[k];return dx!==undefined?[b[0]+ +dx,b[1]+ +dy]:b;}return a;}
+
+function drawEq(g,items,P,k,layer){
+  (items||[]).forEach(it=>{
+    if((it.front||0)!==layer)return;
+    const r=q=>resolve(P,q);
+    if(it.frame) tube(g,it.frame.map(r),it.w);
+    if(it.pad){const [x,y,w,h]=it.pad;padRect(g,x+w/2,y+h/2,w,h,it.rot);}
+    if(it.padAt){const c=add(r(it.padAt),it.off||[0,0]);padRect(g,c[0],c[1],it.w,it.h,it.rot);}
+    if(it.padLine){padAlong(g,r(it.padLine[0]),r(it.padLine[1]),it.h||8,it.off);}
+    if(it.stack){const top=stack(g,it.stack[0],it.stack[1],k);P._stack=top;}
+    if(it.cable){const pts=it.cable.map(q=>q==="stack"?P._stack:r(q));
+      for(let i=0;i<pts.length-1;i++)line(g,pts[i],pts[i+1],1.4,C.cable);
+      it.cable.forEach((q,i)=>{if(i>0&&i<it.cable.length-1){circ(g,pts[i],3.2,C.metalD);circ(g,pts[i],1.4,C.metalL);}});}
+    if(it.lever){const a=r(it.lever[0]),b=r(it.lever[1]);tube(g,[a,b],it.w||5);circ(g,a,3.5,C.metalD);}
+    if(it.handle) handle(g,r(it.handle),it.dir);
+    if(it.plate) plateDisc(g,r(it.plate));
+    if(it.roller) roller(g,add(r(it.roller),it.off||[0,0]));
+    if(it.platform){const a=r(it.platform),h=r("hip"),u=norm(sub(a,h)),n=[-u[1],u[0]],c=add(a,u,6);
+      line(g,add(c,n,-20),add(c,n,20),6,C.metalD,1,"butt");line(g,add(c,n,-20),add(c,n,20),4,C.metal,1,"butt");}
+    if(it.mat){line(g,[it.mat[0],149],[it.mat[1],149],3,"#3b5b8a");}
+  });
+}
+
+function drawSide(g,P,def,k){
+  const M=new Set(def.m||[]),mop=0.35+0.5*k;
+  const far={leg:C.shortsD,skin:C.skinD,shirt:C.shirtD};
+  // дальние конечности
+  limb(g,P.hip,P.kn2,13,10,far.leg);limb(g,P.kn2,P.ft2,9,6.5,far.skin);shoe(g,P.ft2,P.toe2,"#c9ccd2",C.sole);
+  limb(g,P.sh,P.el2,8.5,6.5,far.shirt);limb(g,lerp(P.sh,P.el2,.45),P.el2,7,6.5,far.skin);limb(g,P.el2,P.ha2,6.5,5,far.skin);circ(g,P.ha2,3.4,far.skin);
+  // корпус
+  const td=P.td,fr=P.fr,h=P.hip;
+  const pts=[add(h,fr,-9),add(add(h,td,12),fr,-10),add(add(h,td,28),fr,-10.5),add(add(h,td,42),fr,-8),add(P.sh,td,3),add(add(h,td,42),fr,8),add(add(h,td,32),fr,11),add(add(h,td,20),fr,9.5),add(add(h,td,8),fr,9),add(h,fr,9)];
+  path(g,"M"+pts.map(p=>f1(p[0])+","+f1(p[1])).join(" L")+"Z",C.shirt);
+  // шорты
+  poly(g,[add(h,fr,-10),add(add(h,td,9),fr,-10.5),add(add(h,td,9),fr,9.5),add(h,fr,9.5),add(add(h,td,-4),fr,8),add(add(h,td,-5),fr,-9)],C.shorts);
+  // шея, голова
+  limb(g,P.sh,P.neck,7,6.5,C.skinD);
+  circ(g,add(P.head,fr,-1.8),RIG.HEAD+0.6,C.hair);
+  circ(g,P.head,RIG.HEAD-0.4,C.skin);
+  path(g,`M${f1(add(P.head,fr,-9)[0])},${f1(add(P.head,fr,-9)[1])} A9.8 9.8 0 0 1 ${f1(add(add(P.head,td,8),fr,4)[0])},${f1(add(add(P.head,td,8),fr,4)[1])} L${f1(add(P.head,td,3)[0])},${f1(add(P.head,td,3)[1])}Z`,C.hair);
+  circ(g,add(add(P.head,fr,5.5),td,0.5),1.1,"#3a2a20");
+  // мышцы корпуса
+  if(M.has("chest"))muscleSeg(g,add(h,td,26),add(h,td,42),12,12,1,0,1,mop,3.5);
+  if(M.has("abs"))muscleSeg(g,add(h,td,6),add(h,td,26),12,13,1,0,1,mop,2.5);
+  if(M.has("lats"))muscleSeg(g,add(h,td,14),add(h,td,38),13,14,-1,0,1,mop,3);
+  if(M.has("lowerback"))muscleSeg(g,add(h,td,2),add(h,td,18),12,12,-1,0,1,mop,2.5);
+  if(M.has("traps"))muscleSeg(g,add(h,td,34),add(h,td,47),12,10,-1,0,1,mop,2.5);
+  if(M.has("glutes")){const c=add(add(h,fr,-7),td,-1);el("ellipse",{cx:f1(c[0]),cy:f1(c[1]),rx:7,ry:8,fill:C.muscle,opacity:mop,transform:`rotate(${f1(Math.atan2(td[1],td[0])*180/Math.PI)} ${f1(c[0])} ${f1(c[1])})`},g);}
+  // ближняя нога
+  limb(g,P.hip,P.kn,14,10.5,C.shorts);
+  limb(g,lerp(P.hip,P.kn,.62),P.kn,10.5,10.5,C.skin);
+  limb(g,P.kn,P.ft,10,6.5,C.skin);
+  shoe(g,P.ft,P.toe,C.shoe,C.sole);
+  if(M.has("quads"))muscleSeg(g,P.hip,P.kn,14,10.5,-1,.12,.92,mop,2.5);
+  if(M.has("hams"))muscleSeg(g,P.hip,P.kn,14,10.5,1,.15,.9,mop,2.2);
+  if(M.has("calves"))muscleSeg(g,P.kn,P.ft,10,6.5,1,.08,.6,mop,3);
+}
+function drawArm(g,P,def,k){
+  const M=new Set(def.m||[]),mop=0.35+0.5*k;
+  limb(g,P.sh,P.el,9.5,7,C.skin);
+  limb(g,P.el,P.ha,7,5.2,C.skin);
+  circ(g,P.ha,3.6,C.skin);
+  // рукав
+  const sl=lerp(P.sh,P.el,.42);limb(g,P.sh,sl,10.5,9.5,C.shirt);
+  if(M.has("shoulders"))circ(g,P.sh,6.2,C.muscle,mop);
+  if(M.has("biceps"))muscleSeg(g,P.sh,P.el,9.5,7,-1,.35,.95,mop,2.5);
+  if(M.has("triceps"))muscleSeg(g,P.sh,P.el,9.5,7,1,.3,.95,mop,2.5);
+}
+function drawFront(g,P,def,k){
+  const M=new Set(def.m||[]),mop=0.35+0.5*k;
+  // ноги
+  [[P.hipL,P.knL,P.ftL,-1],[P.hipR,P.knR,P.ftR,1]].forEach(([hp,kn,ft,s])=>{
+    limb(g,hp,kn,15,11,C.shorts);limb(g,lerp(hp,kn,.6),kn,11,11,C.skin);limb(g,kn,ft,10,7,C.skin);
+    poly(g,[[ft[0]-5,ft[1]-3],[ft[0]+5,ft[1]-3],[ft[0]+6+s*2,ft[1]+2],[ft[0]-6+s*2,ft[1]+2]],C.shoe);
+  });
+  // корпус
+  const [sL,sR,hL,hR]=[P.shL,P.shR,P.hipL,P.hipR];
+  path(g,`M${sL[0]-3},${sL[1]-2} L${sR[0]+3},${sR[1]-2} Q${sR[0]+2},${sR[1]+20} ${hR[0]+3},${hR[1]-6} L${hR[0]+2},${hR[1]+2} L${hL[0]-2},${hL[1]+2} L${hL[0]-3},${hL[1]-6} Q${sL[0]-2},${sL[1]+20} ${sL[0]-3},${sL[1]-2}Z`,C.shirt);
+  poly(g,[[hL[0]-4,hL[1]-6],[hR[0]+4,hR[1]-6],[hR[0]+7,hR[1]+12],[100,hR[1]+6],[hL[0]-7,hL[1]+12]],C.shorts);
+  limb(g,[100,P.shL[1]-1],P.neck,9,8,C.skinD);
+  circ(g,P.head,RIG.HEAD+0.4,C.skin);
+  path(g,`M${P.head[0]-10},${P.head[1]-1} A10 10 0 0 1 ${P.head[0]+10},${P.head[1]-1} Q${P.head[0]},${P.head[1]-6} ${P.head[0]-10},${P.head[1]-1}Z`,C.hair);
+  circ(g,[P.head[0]-3.5,P.head[1]+1],1,"#3a2a20");circ(g,[P.head[0]+3.5,P.head[1]+1],1,"#3a2a20");
+  if(M.has("chest")){el("ellipse",{cx:91,cy:P.shL[1]+11,rx:9,ry:6.5,fill:C.muscle,opacity:mop},g);el("ellipse",{cx:109,cy:P.shL[1]+11,rx:9,ry:6.5,fill:C.muscle,opacity:mop},g);}
+  // руки
+  [[P.shL,P.elL,P.haL],[P.shR,P.elR,P.haR]].forEach(([s,e,h])=>{
+    limb(g,s,e,10,7.5,C.skin);limb(g,e,h,7.5,5.5,C.skin);circ(g,h,3.8,C.skin);
+    limb(g,s,lerp(s,e,.4),11,10,C.shirt);
+    if(M.has("shoulders"))circ(g,s,6.5,C.muscle,mop);
+  });
+}
+
+function drawScene(g,def,P,k){
+  while(g.firstChild)g.removeChild(g.firstChild);
+  if(!def.nofloor){line(g,[0,150.5],[200,150.5],1.5,"#323946");}
+  // тень
+  const sx=P.front?100:((P.ft[0]+P.hip[0])/2);
+  el("ellipse",{cx:f1(sx),cy:151,rx:34,ry:3,fill:"#000",opacity:.28},g);
+  drawEq(g,def.eq,P,k,0);
+  if(P.front){drawFront(g,P,def,k);}
+  else{drawSide(g,P,def,k);drawEq(g,def.eq,P,k,2);drawArm(g,P,def,k);}
+  drawEq(g,def.eq,P,k,1);
+}
+
+/* ======================= УПРАЖНЕНИЯ: ПОЗЫ И ТРЕНАЖЁРЫ ======================= */
+const SEAT=(x,y,w)=>({pad:[x,y,w||40,7]});
+const ANIM={
+  smithsquat:{m:["quads","glutes","hams"],f:[{hip:[100,80],t:4,foot:[110,148],handRel:[5,-3],eb:-1},{hip:[82,112],t:28,foot:[110,148],handRel:[5,-3],eb:-1}],
+    eq:[{frame:[[94,-10],[94,150]],w:4},{frame:[[112,-10],[112,150]],w:4},{frame:[[86,-10],[120,-10]],w:4},{plate:"ha",front:1}]},
+  legpress:{m:["quads","glutes"],f:[{hip:[64,122],t:-58,foot:[98,78],hand:[70,124],eb:1,kb:-1,fo:30},{hip:[64,122],t:-58,foot:[116,62],hand:[70,124],eb:1,kb:-1,fo:30}],
+    eq:[{frame:[[30,140],[180,140]],w:5},{frame:[[96,118],[176,38]],w:4},{frame:[[176,38],[176,140]],w:4},{padLine:["backLo","backHi"],h:9,off:-2},{pad:[50,124,40,8]},{frame:[[70,132],[70,140]],w:4},{platform:"ft",front:1}]},
+  legext:{m:["quads"],f:[{hip:[84,106],t:-8,foot:[124,142],hand:[92,114],eb:1,kb:-1,fo:120},{hip:[84,106],t:-8,foot:[156,104],hand:[92,114],eb:1,kb:-1,fo:60}],
+    eq:[{stack:[22,46]},{cable:["stack",[32,146],[118,146],"kn:0,10"]},{frame:[[60,122],[60,150]],w:5},{frame:[[46,150],[130,150]],w:4},{pad:[64,113,56,8]},{padLine:["backLo","backHi"],h:9,off:-1},{lever:["kn","ft"],w:4,front:2},{roller:"ft",off:[2,-5],front:2}]},
+  legcurl:{m:["hams"],f:[{hip:[88,108],t:90,foot:[22,108],hand:[150,124],eb:-1,kb:1,fo:180},{hip:[88,108],t:90,foot:[56,76],hand:[150,124],eb:-1,kb:1,fo:250}],
+    eq:[{pad:[54,115,110,8]},{frame:[[70,123],[70,150]],w:5},{frame:[[148,123],[148,150]],w:5},{frame:[[40,150],[170,150]],w:4},{lever:["kn","ft"],w:4},{roller:"ft",off:[0,-6],front:1},{handle:"ha",dir:[1,0],front:1}]},
+  calfmachine:{m:["calves"],f:[{hip:[80,108],t:0,foot:[118,140],toe:[131,144],hand:[112,96],eb:1},{hip:[80,106],t:0,foot:[118,132],toe:[131,144],hand:[112,94],eb:1}],
+    eq:[{pad:[60,112,42,8]},{frame:[[80,120],[80,150]],w:5},{pad:[120,145,20,5]},{padAt:"kn",off:[0,-10],w:26,h:7,front:2},{frame:["kn:12,-10","kn:12,-2"],w:3,front:2},{frame:[[150,150],[150,50],[132,50],[132,94]],w:4}]},
+  abcrunch:{m:["abs"],f:[{hip:[80,112],t:-2,foot:[118,148],handRel:[7,8],eb:1},{hip:[80,112],t:32,foot:[118,148],handRel:[7,8],eb:1}],
+    eq:[{stack:[16,40]},{pad:[60,116,44,8]},{frame:[[80,124],[80,150]],w:5},{lever:[[62,34],"chest"],w:4},{padAt:"chest",off:[3,0],w:8,h:22,front:2},{cable:["stack",[26,-4],[62,-4],[62,34]]}]},
+  plank:{m:["abs","shoulders"],dur:3,f:[{hip:[96,124],t:78,foot:[28,140],hand:[160,147],eb:1,fo:180},{hip:[96,121],t:79,foot:[28,140],hand:[160,147],eb:1,fo:180}],eq:[{mat:[14,176]}]},
+
+  chestpress:{m:["chest","triceps","shoulders"],f:[{hip:[80,112],t:-4,foot:[118,148],hand:[102,64],eb:-1},{hip:[80,112],t:-4,foot:[118,148],hand:[140,60],eb:-1}],
+    eq:[{stack:[16,30]},{frame:[[62,-6],[62,150]],w:5},{frame:[[40,150],[130,150]],w:4},{pad:[58,116,44,8]},{padLine:["backLo","backHi"],h:9,off:-1},{lever:[[66,-4],"ha"],w:4,front:1},{handle:"ha",front:1}]},
+  inclinepress:{m:["chest","shoulders","triceps"],f:[{hip:[100,114],t:-40,foot:[140,148],hand:[88,70],eb:-1},{hip:[100,114],t:-40,foot:[140,148],hand:[104,32],eb:-1}],
+    eq:[{frame:[[40,150],[150,150]],w:4},{pad:[82,118,40,8]},{padLine:["backLo","backHi"],h:9,off:-1},{frame:[[100,126],[100,150]],w:5},{frame:[[46,150],[46,60]],w:5},{lever:[[46,96],"ha"],w:4,front:1},{handle:"ha",front:1},{plate:[46,96]}]},
+  pecdeck:{front:1,m:["chest","shoulders"],f:[{hand:[166,46],eb:-1},{hand:[110,50],eb:-1}],
+    eq:[{pad:[76,30,48,58]},{frame:[[100,88],[100,150]],w:5},{pad:[78,92,44,8]},{frame:[[70,150],[130,150]],w:4},{lever:[[120,-4],"haR"],w:4,front:1},{lever:[[80,-4],"haL"],w:4,front:1},{frame:[[80,-4],[120,-4]],w:5},{handle:"haR",front:1},{handle:"haL",front:1}]},
+  shoulderpress:{m:["shoulders","triceps"],f:[{hip:[96,112],t:0,foot:[134,148],hand:[108,62],eb:-1},{hip:[96,112],t:0,foot:[134,148],hand:[100,18],eb:-1}],
+    eq:[{frame:[[60,150],[150,150]],w:4},{pad:[76,116,44,8]},{padLine:["backLo","backHi"],h:9,off:-1},{frame:[[96,124],[96,150]],w:5},{frame:[[70,150],[70,40]],w:5},{lever:[[70,96],"ha"],w:4,front:1},{handle:"ha",front:1},{plate:[70,96]}]},
+  lateralm:{front:1,m:["shoulders"],f:[{hand:[124,92],eb:1},{hand:[166,48],eb:1}],
+    eq:[{pad:[80,88,40,8]},{frame:[[100,96],[100,150]],w:5},{frame:[[70,150],[130,150]],w:4},{padAt:"elR",w:7,h:14,front:1},{padAt:"elL",w:7,h:14,front:1}]},
+  triceps:{m:["triceps"],f:[{hip:[96,80],t:12,foot:[102,148],hand:[128,56],eb:-1},{hip:[96,80],t:12,foot:[102,148],hand:[112,86],eb:-1}],
+    eq:[{stack:[164,30]},{frame:[[176,-8],[144,-8]],w:5},{cable:["stack",[174,-4],[146,-4],"ha"]},{handle:"ha",dir:[1,0],front:1}]},
+  dips:{m:["chest","triceps"],f:[{hip:[94,86],t:6,foot:[60,124],hand:[104,92],eb:-1,kb:1,fo:250},{hip:[90,106],t:10,foot:[56,144],hand:[104,92],eb:-1,kb:1,fo:250}],
+    eq:[{frame:[[128,-6],[128,150]],w:6},{frame:[[40,150],[140,150]],w:4},{frame:[[128,92],[100,92]],w:4,front:1},{padAt:"kn",off:[-14,8],w:36,h:7,front:1},{frame:["kn:6,12",[128,140]],w:3}]},
+  captain:{m:["abs"],f:[{hip:[100,78],t:0,foot:[102,146],hand:[124,62],eb:1,fo:110},{hip:[100,78],t:0,foot:[134,110],hand:[124,62],eb:1,fo:80}],
+    eq:[{frame:[[80,150],[80,-6]],w:6},{frame:[[80,150],[150,150]],w:4},{pad:[84,24,8,62]},{pad:[92,66,40,7],front:2},{frame:[[80,72],[132,72]],w:4}]},
+
+  pulldown:{m:["lats","biceps"],f:[{hip:[94,116],t:-6,foot:[134,148],hand:[94,26],eb:-1},{hip:[94,116],t:-10,foot:[134,148],hand:[100,74],eb:-1}],
+    eq:[{stack:[160,34]},{frame:[[178,-10],[60,-10]],w:5},{cable:["stack",[170,-6],[96,-6],"ha"]},{pad:[74,120,44,8]},{frame:[[96,128],[96,150]],w:5},{pad:[110,98,28,7]},{frame:[[60,150],[190,150]],w:4},{frame:[[60,150],[60,-10]],w:4},{frame:["ha:-22,0","ha:22,0"],w:4,front:1}]},
+  row:{m:["lats","biceps","traps"],f:[{hip:[66,118],t:12,foot:[124,122],hand:[118,98],eb:-1,fo:20},{hip:[66,118],t:-6,foot:[124,122],hand:[78,104],eb:-1,fo:20}],
+    eq:[{stack:[170,50]},{cable:["stack",[176,104],"ha"]},{pad:[40,122,52,8]},{frame:[[66,130],[66,150]],w:5},{frame:[[132,108],[132,150]],w:5},{frame:[[30,150],[196,150]],w:4},{handle:"ha",front:1}]},
+  hammerrow:{m:["lats","traps","biceps"],f:[{hip:[76,114],t:28,foot:[118,148],hand:[134,104],eb:-1},{hip:[76,114],t:28,foot:[118,148],hand:[102,102],eb:-1}],
+    eq:[{pad:[56,118,40,8]},{frame:[[76,126],[76,150]],w:5},{padAt:"chest",off:[5,0],w:9,h:26,rot:28},{frame:[[110,84],[110,150]],w:4},{frame:[[40,150],[170,150]],w:4},{lever:[[158,148],"ha"],w:5,front:1},{plate:"ha:4,10",front:1},{handle:"ha",front:1}]},
+  pullup:{m:["lats","biceps"],f:[{hip:[100,112],t:0,foot:[66,148],hand:[100,20],eb:-1,kb:1,fo:250},{hip:[100,86],t:0,foot:[66,122],hand:[100,20],eb:-1,kb:1,fo:250}],
+    eq:[{frame:[[136,-8],[136,150]],w:6},{frame:[[60,20],[136,20]],w:4},{frame:[[40,150],[150,150]],w:4},{padAt:"kn",off:[-14,8],w:36,h:7,front:1}]},
+  facepull:{m:["shoulders","traps"],f:[{hip:[90,80],t:-4,foot:[96,148],hand:[138,32],eb:-1},{hip:[90,80],t:-6,foot:[96,148],hand:[102,22],eb:1}],
+    eq:[{stack:[170,40]},{frame:[[184,-8],[184,150]],w:4},{cable:["stack",[180,30],"ha"]},{handle:"ha",front:1}]},
+  cablecurl:{m:["biceps"],f:[{hip:[100,80],t:0,foot:[104,148],hand:[104,86],eb:-1},{hip:[100,80],t:0,foot:[104,148],hand:[112,46],eb:-1}],
+    eq:[{stack:[160,40]},{frame:[[176,-8],[176,150]],w:4},{cable:["stack",[170,142],[150,142],"ha"]},{handle:"ha",dir:[1,0],front:1}]},
+  hyper:{m:["lowerback","glutes","hams"],f:[{hip:[104,98],t:125,foot:[44,136],handRel:[6,8],fo:200,eb:1},{hip:[104,98],t:70,foot:[44,136],handRel:[6,8],fo:200,eb:1}],
+    eq:[{pad:[88,102,30,8],rot:20},{frame:[[104,110],[104,150]],w:5},{frame:[[40,150],[140,150]],w:4},{frame:[[50,150],[50,132]],w:4},{roller:[52,128]}]},
+  kickback:{m:["glutes","hams"],f:[{hip:[96,82],t:18,foot:[98,148],foot2:[104,148],hand:[132,64],eb:-1,fo:100},{hip:[96,82],t:18,foot:[50,118],foot2:[104,148],hand:[132,64],eb:-1,fo:170}],
+    eq:[{stack:[150,40]},{frame:[[138,-8],[138,150]],w:5},{frame:[[138,64],[128,64]],w:3},{cable:["stack",[154,142],[120,144],"ft"]}]}
 };
 
-const SVGNS="http://www.w3.org/2000/svg";
-function ln(g,a,b,w,c,op){const l=document.createElementNS(SVGNS,"line");l.setAttribute("x1",a[0].toFixed(1));l.setAttribute("y1",a[1].toFixed(1));l.setAttribute("x2",b[0].toFixed(1));l.setAttribute("y2",b[1].toFixed(1));l.setAttribute("stroke",c);l.setAttribute("stroke-width",w);l.setAttribute("stroke-linecap","round");if(op)l.setAttribute("opacity",op);g.appendChild(l);}
-function circ(g,c,r,fill,stroke,w){const e=document.createElementNS(SVGNS,"circle");e.setAttribute("cx",c[0].toFixed(1));e.setAttribute("cy",c[1].toFixed(1));e.setAttribute("r",r);e.setAttribute("fill",fill);if(stroke){e.setAttribute("stroke",stroke);e.setAttribute("stroke-width",w||2);}g.appendChild(e);}
-function dumbbell(g,p){ln(g,[p[0]-7,p[1]],[p[0]+7,p[1]],3,"#ffb547");circ(g,[p[0]-7,p[1]],4,"#ffb547");circ(g,[p[0]+7,p[1]],4,"#ffb547");}
-
-const BODY="#e8ecf3", FAR="#7d8696", EQ="#ffb547", EQ2="#5b6475";
-function drawPose(g,def,P,p){
-  while(g.firstChild) g.removeChild(g.firstChild);
-  const eq=def.eq||{};
-  if(!def.nofloor) ln(g,[6,150],[194,150],2,"#2f3542");
-  (eq.lines||[]).forEach(l=>ln(g,[l[0],l[1]],[l[2],l[3]],6,EQ2));
-  if(eq.step){ln(g,[96,149],[124,149],5,EQ2);}
-  if(P.front){
-    if(eq.cable){ln(g,eq.cable,P.haR,1.5,"#8fa1b8");ln(g,[200-eq.cable[0],eq.cable[1]],P.haL,1.5,"#8fa1b8");}
-    const W=9;
-    ln(g,P.hipL,P.knL,W,BODY);ln(g,P.knL,P.ftL,W-1,BODY);ln(g,P.hipR,P.knR,W,BODY);ln(g,P.knR,P.ftR,W-1,BODY);
-    ln(g,P.ftL,[P.ftL[0]-7,P.ftL[1]],6,BODY);ln(g,P.ftR,[P.ftR[0]+7,P.ftR[1]],6,BODY);
-    const poly=document.createElementNS(SVGNS,"polygon");
-    poly.setAttribute("points",[P.shL,P.shR,P.hipR,P.hipL].map(q=>q.map(v=>v.toFixed(1)).join(",")).join(" "));
-    poly.setAttribute("fill",BODY);poly.setAttribute("stroke",BODY);poly.setAttribute("stroke-width",6);poly.setAttribute("stroke-linejoin","round");g.appendChild(poly);
-    ln(g,P.neck,[100,P.shL[1]],6,BODY);
-    ln(g,P.shL,P.elL,8,BODY);ln(g,P.elL,P.haL,7,BODY);ln(g,P.shR,P.elR,8,BODY);ln(g,P.elR,P.haR,7,BODY);
-    circ(g,P.head,RIG.HEAD+1,BODY);
-    if(eq.db){dumbbell(g,P.haL);dumbbell(g,P.haR);}
-    if(eq.cable){circ(g,P.haR,3.5,EQ);circ(g,P.haL,3.5,EQ);}
-    return;
-  }
-  if(eq.cable) ln(g,eq.cable,P.ha,1.5,"#8fa1b8");
-  if(eq.cableDepth){const c=[P.ha[0]-40,P.ha[1]+26];ln(g,c,P.ha,1.5,"#8fa1b8");circ(g,c,4,EQ2);}
-  if(eq.pullbar) ln(g,[60,P.ha[1]],[140,P.ha[1]],4,EQ2);
-  // дальние конечности
-  ln(g,P.hip,P.kn2,9,FAR);ln(g,P.kn2,P.ft2,8,FAR);ln(g,P.ft2,P.toe2,6,FAR);
-  ln(g,P.sh,P.el2,8,FAR);ln(g,P.el2,P.ha2,7,FAR);
-  if(eq.db && eq.db!=="hand" && eq.db!=="chest") dumbbell(g,P.ha2);
-  // корпус
-  ln(g,P.hip,P.sh,15,BODY);ln(g,P.sh,P.neck,6,BODY);circ(g,P.head,RIG.HEAD+1,BODY);
-  // ближние
-  ln(g,P.hip,P.kn,10,BODY);ln(g,P.kn,P.ft,9,BODY);ln(g,P.ft,P.toe,6,BODY);
-  if(eq.pad) circ(g,add(P.ft,[0,-2]),5,EQ2);
-  if(eq.platform){const v=[P.ft[0]-P.hip[0],P.ft[1]-P.hip[1]],d=Math.hypot(v[0],v[1]),n=[-v[1]/d,v[0]/d];
-    ln(g,add(add(P.ft,[v[0]/d*4,v[1]/d*4]),n,-18),add(add(P.ft,[v[0]/d*4,v[1]/d*4]),n,18),6,EQ);}
-  if(eq.plate) circ(g,add(P.hip,[2,-12]),11,"none",EQ,4);
-  ln(g,P.sh,P.el,9,BODY);ln(g,P.el,P.ha,8,BODY);
-  if(eq.db) dumbbell(g,P.ha);
-  if(eq.handle) ln(g,[P.ha[0]-6,P.ha[1]],[P.ha[0]+6,P.ha[1]],4,EQ);
-}
-
-function poseAt(def,k){
-  const raw=lerpObj(def.f[0],def.f[1],k);
-  return def.front?solveFront(raw):solveSide(raw);
-}
+function poseAt(def,k){const raw=lerpObj(def.f[0],def.f[1],k);return def.front?solveFront(raw):solveSide(raw);}
 const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
 const animEls=[];
 function mountAnim(svg,id){
-  const def=ANIM[id]; if(!def) return;
-  const g=document.createElementNS(SVGNS,"g"); svg.appendChild(g);
+  const def=ANIM[id];if(!def)return;
+  const g=el("g",{},svg);
   animEls.push({svg,g,def,t0:performance.now()+Math.random()*400});
-  drawPose(g,def,poseAt(def,0));
+  drawScene(g,def,poseAt(def,0),0);
 }
+const reduceMotion=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
 function animLoop(now){
   for(let i=animEls.length-1;i>=0;i--){
     const a=animEls[i];
     if(!a.svg.isConnected){animEls.splice(i,1);continue;}
     const r=a.svg.getBoundingClientRect();
-    if(r.bottom<0||r.top>innerHeight) continue;
-    const dur=(a.def.dur||2.6)*1000, ph=((now-a.t0)%(dur*2+800))/1;
-    // вверх dur, пауза 400, вниз dur, пауза 400
-    let k; if(ph<dur)k=ease(ph/dur);else if(ph<dur+400)k=1;else if(ph<dur*2+400)k=1-ease((ph-dur-400)/dur);else k=0;
-    drawPose(a.g,a.def,poseAt(a.def,k));
+    if(r.bottom<0||r.top>innerHeight)continue;
+    const dur=(a.def.dur||2.4)*1000,ph=(now-a.t0)%(dur*2+800);
+    let k;if(ph<dur)k=ease(ph/dur);else if(ph<dur+400)k=1;else if(ph<dur*2+400)k=1-ease((ph-dur-400)/dur);else k=0;
+    if(reduceMotion)k=1;
+    drawScene(a.g,a.def,poseAt(a.def,k),k);
   }
   requestAnimationFrame(animLoop);
 }
@@ -295,34 +445,33 @@ const COOLDOWN = [
   "Растяжка: бёдра, ягодицы, грудь, спина, плечи — по 30 сек каждую мышцу"
 ];
 
+const MUSCLE_NAMES = {quads:"квадрицепс",hams:"задняя поверхность бедра",glutes:"ягодицы",calves:"икры",abs:"пресс",chest:"грудь",shoulders:"плечи",lats:"широчайшие (спина)",traps:"верх спины",biceps:"бицепс",triceps:"трицепс",lowerback:"поясница"};
 const EX = {
-  squat:   {n:"Приседания с гантелью у груди (гоблет)", s:4, r:"8–10", tip:"Спина прямая, колени смотрят туда же, куда носки, пятки не отрываются. Опускайся до параллели бедра с полом или чуть ниже, если нет боли."},
-  rdl:     {n:"Румынская тяга с гантелями", s:4, r:"8–10", tip:"Колени чуть согнуты, таз уводи назад, гантели скользят вдоль ног. Спина ровная, не круглая! Опускайся до середины голени."},
-  legpress:{n:"Жим ногами в тренажёре", s:3, r:"10–12", tip:"Поясница прижата к спинке. Не выпрямляй колени до щелчка в верхней точке."},
-  lunge:   {n:"Выпады шагами с гантелями", s:3, r:"10 на ногу", tip:"Шаг широкий, корпус вертикально, колено задней ноги почти касается пола. Переднее колено не заваливается внутрь."},
-  legcurl: {n:"Сгибание ног в тренажёре", s:3, r:"12", tip:"Медленно опускай вес (2–3 сек), не отрывай таз от сиденья."},
-  calf:    {n:"Подъём на носки стоя", s:3, r:"15", tip:"Пауза 1 сек в верхней точке, полная амплитуда."},
-  plank:   {n:"Планка", s:3, r:"30–45 сек", tip:"На прямых руках или на предплечьях. Тело — прямая линия, живот втянут, ягодицы напряжены. Таз не проваливается."},
-  deadbug: {n:"«Мёртвый жук»", s:3, r:"10 на сторону", tip:"Поясница всё время прижата к полу. Медленно опускай противоположные руку и ногу. Безопасное упражнение для пресса без нагрузки на спину."},
-
-  bench:   {n:"Жим гантелей лёжа", s:4, r:"8–10", tip:"Лопатки сведены и прижаты к скамье, локти под углом ~45° к корпусу. Опускай до уровня груди."},
-  incline: {n:"Жим гантелей на наклонной скамье (30°)", s:3, r:"10", tip:"Верх груди. Не бросай гантели вниз, контролируй."},
-  ohp:     {n:"Жим гантелей сидя вверх", s:3, r:"10", tip:"Спина прижата к спинке, не прогибайся в пояснице. Гантели вверх над головой."},
-  fly:     {n:"Сведение рук в кроссовере / «бабочка»", s:3, r:"12", tip:"Локти чуть согнуты и зафиксированы, сводим силой груди."},
-  lateral: {n:"Махи гантелями в стороны", s:3, r:"12–15", tip:"Лёгкий вес! Поднимай до уровня плеч, без раскачки корпусом."},
-  triceps: {n:"Разгибание рук на верхнем блоке (трицепс)", s:3, r:"12", tip:"Локти прижаты к бокам и не двигаются."},
-  kneeraise:{n:"Подъём коленей в висе или лёжа на скамье", s:3, r:"12", tip:"Без рывков. Подкручивай таз к груди. Если тяжело — делай лёжа."},
-  sideplank:{n:"Боковая планка", s:3, r:"30 сек на сторону", tip:"Локоть под плечом, тело в одну линию, таз не опускается."},
-
-  pulldown:{n:"Тяга верхнего блока к груди (или подтягивания)", s:4, r:"8–10", tip:"Грудь вперёд, тяни локтями вниз к бокам. Не заваливайся назад и не тяни за голову."},
-  row:     {n:"Тяга горизонтального блока сидя", s:4, r:"10", tip:"Спина ровная, сводишь лопатки в конце движения. Корпус не раскачивать."},
-  dbrow:   {n:"Тяга гантели одной рукой с упором в скамью", s:3, r:"10 на руку", tip:"Спина параллельно полу, тяни локоть к поясу."},
-  hipthrust:{n:"Ягодичный мост (со штангой / в тренажёре)", s:4, r:"10", tip:"Подбородок к груди, в верхней точке сожми ягодицы на 1 сек, поясницу не перегибай."},
-  facepull:{n:"Тяга каната к лицу (face pull)", s:3, r:"15", tip:"Лёгкий вес, локти высоко. Полезно для осанки и здоровья плеч."},
-  curl:    {n:"Сгибание рук с гантелями (бицепс)", s:3, r:"12", tip:"Локти не уходят вперёд, без раскачки корпусом."},
-  pallof:  {n:"Паллоф-пресс (антиротация на блоке)", s:3, r:"10 на сторону", tip:"Стань боком к блоку, выжимай рукоять от груди вперёд и не давай корпусу повернуться. Отлично для мышц живота."},
-  hyper:   {n:"Гиперэкстензия", s:3, r:"12", tip:"Без резких движений, не переразгибайся вверху — тело в прямую линию."}
+  smithsquat:{n:"Приседания в тренажёре Смита", s:4, r:"8–10", tip:"Гриф на верхней части спины, ноги чуть впереди. Спина прямая, колени смотрят туда же, куда носки. Опускайся до параллели бедра с полом."},
+  legpress:{n:"Жим ногами в тренажёре", s:4, r:"10–12", tip:"Поясница и таз прижаты к спинке. Стопы на ширине плеч. Не выпрямляй колени до щелчка в верхней точке."},
+  legext:{n:"Разгибание ног сидя", s:3, r:"12–15", tip:"Валик над стопой, колено на оси тренажёра. Вверху задержись на 1 сек, опускай медленно."},
+  legcurl:{n:"Сгибание ног лёжа", s:3, r:"12", tip:"Валик чуть выше пяток. Таз прижат к скамье, не отрывай его. Опускай вес 2–3 сек."},
+  calfmachine:{n:"Подъём на носки сидя в тренажёре", s:3, r:"15", tip:"Подушка на коленях, носки на платформе. Полная амплитуда: пятки вниз до растяжения, вверх с паузой."},
+  abcrunch:{n:"Скручивания в тренажёре для пресса", s:3, r:"12–15", tip:"Скручивайся, а не наклоняйся: тянешь грудь к тазу силой пресса. Не тяни руками."},
+  plank:{n:"Планка", s:3, r:"30–45 сек", tip:"На прямых руках или на предплечьях. Тело — прямая линия, живот втянут, таз не проваливается."},
+  chestpress:{n:"Жим от груди в тренажёре", s:4, r:"8–10", tip:"Рукояти на уровне середины груди. Лопатки сведены и прижаты к спинке. Не выпрямляй локти до конца."},
+  inclinepress:{n:"Жим под углом в рычажном тренажёре", s:3, r:"10", tip:"Работает верх груди. Спина прижата к наклонной спинке, жми вверх-вперёд плавно."},
+  pecdeck:{n:"Сведение рук в тренажёре «Бабочка»", s:3, r:"12", tip:"Локти чуть согнуты и зафиксированы, сводим силой груди. В конце сожми грудь на 1 сек."},
+  shoulderpress:{n:"Жим вверх в тренажёре сидя", s:3, r:"10", tip:"Спина прижата к спинке, поясницу не прогибай. Рукояти от уровня плеч вверх."},
+  lateralm:{n:"Отведение рук в тренажёре для плеч", s:3, r:"12–15", tip:"Подушки у локтей. Поднимай до уровня плеч, без рывков и раскачки."},
+  triceps:{n:"Разгибание рук на верхнем блоке", s:3, r:"12", tip:"Локти прижаты к бокам и не двигаются, работают только предплечья."},
+  dips:{n:"Отжимания в гравитроне", s:3, r:"8–12", tip:"Колени на подушке — она помогает. Чем больше вес на стеке, тем легче. Корпус чуть вперёд, опускайся до 90° в локтях."},
+  captain:{n:"Подъём коленей в упоре на локтях", s:3, r:"12", tip:"Спина прижата к спинке. Подкручивай таз, поднимая колени к груди. Без раскачки."},
+  pulldown:{n:"Тяга верхнего блока к груди", s:4, r:"8–10", tip:"Грудь вперёд, тяни локтями вниз к бокам. Не заваливайся назад и не тяни за голову."},
+  row:{n:"Тяга горизонтального блока сидя", s:4, r:"10", tip:"Спина ровная, в конце сводишь лопатки. Корпус не раскачивать."},
+  hammerrow:{n:"Тяга в рычажном тренажёре с упором грудью", s:3, r:"10", tip:"Грудь на подушке — спина разгружена. Тяни локти назад вдоль корпуса, своди лопатки."},
+  pullup:{n:"Подтягивания в гравитроне", s:3, r:"8–10", tip:"Колени на подушке. Тянись грудью к перекладине, опускайся медленно до прямых рук."},
+  facepull:{n:"Тяга каната к лицу на блоке", s:3, r:"15", tip:"Лёгкий вес, локти высоко. Разводи канат у лица. Полезно для осанки и здоровья плеч."},
+  cablecurl:{n:"Сгибание рук на нижнем блоке", s:3, r:"12", tip:"Локти прижаты к бокам, не уходят вперёд. Без раскачки корпусом."},
+  hyper:{n:"Гиперэкстензия в тренажёре", s:3, r:"12", tip:"Без резких движений. Вверху тело в одну линию — не переразгибайся."},
+  kickback:{n:"Отведение ноги назад на нижнем блоке", s:3, r:"12 на ногу", tip:"Манжета на лодыжке, держись за стойку. Отводи ногу назад силой ягодицы, не прогибая поясницу."}
 };
+Object.keys(EX).forEach(id=>{ EX[id].m = (ANIM[id]&&ANIM[id].m)||[]; });
 
 const CARDIO = {
   bike:  "Кардио 20 мин: велотренажёр интервалы — 30 сек быстро / 90 сек спокойно × 8, затем 4 мин спокойно",
@@ -332,24 +481,25 @@ const CARDIO = {
 
 const PLAN = {
   A: {
-    tue: {title:"Вторник — Ноги + пресс", ex:["squat","rdl","legpress","lunge","legcurl","calf","plank","deadbug"], cardio:"bike"},
-    thu: {title:"Четверг — Грудь, плечи, трицепс + пресс", ex:["bench","incline","ohp","fly","lateral","triceps","kneeraise","sideplank"], cardio:"walk"},
-    sat: {title:"Суббота — Спина, бицепс, ягодицы + пресс", ex:["pulldown","row","dbrow","hipthrust","facepull","curl","pallof","hyper"], cardio:"ellip"}
+    tue: {title:"Вторник — Ноги + пресс", ex:["smithsquat","legpress","legext","legcurl","calfmachine","kickback","abcrunch","plank"], cardio:"bike"},
+    thu: {title:"Четверг — Грудь, плечи, трицепс + пресс", ex:["chestpress","inclinepress","pecdeck","shoulderpress","lateralm","triceps","dips","captain"], cardio:"walk"},
+    sat: {title:"Суббота — Спина, бицепс + пресс", ex:["pulldown","row","hammerrow","pullup","facepull","cablecurl","hyper","captain"], cardio:"ellip"}
   },
   B: {
-    thu: {title:"Четверг — Верх (жимы) + перед бедра", ex:["squat","bench","legpress","incline","ohp","lateral","triceps","calf","plank"], from:["squat","legpress","calf","plank"], cardio:"walk", note:"Махи и трицепс можно делать суперсетом (подряд, без отдыха), чтобы уложиться в 2 часа."},
-    sat: {title:"Суббота — Спина + зад бедра и ягодицы", ex:["rdl","pulldown","lunge","row","hipthrust","legcurl","facepull","curl","deadbug"], from:["rdl","lunge","legcurl","deadbug"], cardio:"bike", note:"Сгибание ног и тягу каната к лицу можно делать суперсетом."}
+    thu: {title:"Четверг — Грудь, плечи + перед бедра", ex:["smithsquat","chestpress","legpress","pecdeck","shoulderpress","lateralm","triceps","legext","abcrunch"], from:["smithsquat","legpress","legext","abcrunch"], cardio:"walk", note:"Отведение рук и трицепс можно делать суперсетом (подряд, без отдыха), чтобы уложиться в 2 часа."},
+    sat: {title:"Суббота — Спина + зад бедра, ягодицы", ex:["legcurl","pulldown","row","hammerrow","kickback","calfmachine","facepull","cablecurl","plank"], from:["legcurl","kickback","calfmachine","plank"], cardio:"bike", note:"Подъём на носки и тягу каната к лицу можно делать суперсетом."}
   }
 };
+
 const DAY_NAMES = {tue:"Вт", thu:"Чт", sat:"Сб"};
 
 /* ======================= ХРАНИЛИЩЕ ======================= */
 const KEY = "fitness_tracker_v1";
 let db = {variant:"A", day:null, sessions:{}, last:{}, history:[]};
 try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){}
-function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+function save(){ db.updated=Date.now(); try{ const lim=Date.now()-21*864e5; Object.keys(db.sessions).forEach(k=>{ if(new Date(k.slice(0,10)).getTime()<lim) delete db.sessions[k]; }); }catch(e){} try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} if(window.cloudPush) cloudPush(); }
 
-const todayStr = () => new Date().toISOString().slice(0,10);
+const todayStr = () => { const d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); };
 document.getElementById("today").textContent = new Date().toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short"});
 
 function defaultDay(v){
@@ -424,7 +574,7 @@ function renderWorkout(){
         </div>
       </div>
       <div class="anim"><svg viewBox="0 -12 200 172" data-anim="${id}"></svg>
-        <div class="side">${e.tip}<br><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n.replace(/\(.*?\)/g,"")+" техника выполнения")}" target="_blank" rel="noopener">▶ Видео техники</a></div></div>
+        <div class="side">${e.m.length?`<div class="mus">🔴 Нагрузка: ${e.m.map(x=>MUSCLE_NAMES[x]).join(", ")}</div>`:""}${e.tip}<br><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n.replace(/\(.*?\)/g,"")+" техника выполнения")}" target="_blank" rel="noopener">▶ Видео техники</a></div></div>
       <div class="sets">`;
     for (let i=0;i<e.s;i++){
       h += `<div class="set">
@@ -485,15 +635,65 @@ function renderRules(){
   </div>`;
 }
 
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function dnum(s){const [y,m,d]=s.split("-").map(Number);return Date.UTC(y,m-1,d)/864e5;}
+function fmtD(n){const d=new Date(n*864e5);return d.getUTCDate()+"."+String(d.getUTCMonth()+1).padStart(2,"0");}
+function goalChart(kind){
+  const g=db.goal||{}, unit=kind==="weight"?"кг":"см", target=parseFloat(g[kind]);
+  const pts=(db.body||[]).filter(b=>b[kind]!==""&&b[kind]!=null&&!isNaN(parseFloat(b[kind]))).map(b=>({x:dnum(b.date),y:parseFloat(b[kind])})).sort((a,b)=>a.x-b.x);
+  if(!pts.length) return `<div class="muted">Добавь хотя бы один замер (${kind==="weight"?"вес":"талия"}) — от него начнётся план.</div>`;
+  if(isNaN(target)||!g.date) return `<div class="muted">Укажи цель и дату выше.</div>`;
+  const x0=pts[0].x,y0=pts[0].y,x1=dnum(g.date),today=dnum(todayStr());
+  if(x1<=x0) return `<div class="muted">Дата цели должна быть позже первого замера (${fmtD(x0)}).</div>`;
+  const xs=[x0,x1,...pts.map(p=>p.x)],ys=[y0,target,...pts.map(p=>p.y)];
+  const xmin=Math.min(...xs),xmax=Math.max(...xs,today),ymin=Math.min(...ys)-1,ymax=Math.max(...ys)+1;
+  const W=320,H=150,L=34,R=10,T=10,B=22;
+  const X=x=>L+(x-xmin)/(xmax-xmin||1)*(W-L-R), Y=y=>T+(ymax-y)/(ymax-ymin||1)*(H-T-B);
+  const plan=x=>y0+(target-y0)*Math.min(1,Math.max(0,(x-x0)/(x1-x0)));
+  let s=`<svg viewBox="0 0 ${W} ${H}" class="chart">`;
+  for(let i=0;i<=3;i++){const yv=ymin+(ymax-ymin)*i/3;s+=`<line x1="${L}" x2="${W-R}" y1="${Y(yv).toFixed(1)}" y2="${Y(yv).toFixed(1)}" stroke="#2a2f3a"/><text x="${L-4}" y="${(Y(yv)+4).toFixed(1)}" fill="#9aa3b2" font-size="10" text-anchor="end">${yv.toFixed(0)}</text>`;}
+  s+=`<line x1="${X(x0).toFixed(1)}" y1="${Y(y0).toFixed(1)}" x2="${X(x1).toFixed(1)}" y2="${Y(target).toFixed(1)}" stroke="#4da3ff" stroke-width="2.5" stroke-dasharray="6 5"/>`;
+  if(today>=xmin&&today<=xmax) s+=`<line x1="${X(today).toFixed(1)}" x2="${X(today).toFixed(1)}" y1="${T}" y2="${H-B}" stroke="#ffb547" stroke-width="1" stroke-dasharray="2 3"/><text x="${X(today).toFixed(1)}" y="${H-8}" fill="#ffb547" font-size="10" text-anchor="middle">сегодня</text>`;
+  s+=`<polyline fill="none" stroke="#3ddc97" stroke-width="2.5" points="${pts.map(p=>X(p.x).toFixed(1)+","+Y(p.y).toFixed(1)).join(" ")}"/>`;
+  pts.forEach(p=>{s+=`<circle cx="${X(p.x).toFixed(1)}" cy="${Y(p.y).toFixed(1)}" r="3.5" fill="#3ddc97"/>`;});
+  s+=`<text x="${L}" y="${H-8}" fill="#9aa3b2" font-size="10">${fmtD(xmin)}</text><text x="${W-R}" y="${H-8}" fill="#9aa3b2" font-size="10" text-anchor="end">${fmtD(xmax)}</text></svg>`;
+  const last=pts[pts.length-1], now=Math.min(Math.max(today,x0),x1);
+  const expNow=plan(now), expD=expNow-y0, realD=last.y-y0, diff=last.y-plan(last.x);
+  const sign=v=>(v>0?"+":"")+v.toFixed(1);
+  const good=(target<y0)?diff<=0.05:diff>=-0.05;
+  s+=`<div class="er"><div><span class="dot" style="background:#4da3ff"></span>Ожидание на сегодня: <b>${expNow.toFixed(1)} ${unit}</b> (${sign(expD)})</div>
+      <div><span class="dot" style="background:#3ddc97"></span>Реальность (${fmtD(last.x)}): <b>${last.y.toFixed(1)} ${unit}</b> (${sign(realD)})</div>
+      <div class="${good?"ok":"bad"}">${good?"✅ Идёшь по плану или быстрее":"⚠️ Отстаёшь от плана на "+Math.abs(diff).toFixed(1)+" "+unit}</div>
+      <div class="muted">Цель: ${target} ${unit} к ${fmtD(x1)}. Осталось: ${Math.abs(target-last.y).toFixed(1)} ${unit}</div></div>`;
+  return s;
+}
+let chartKind="weight";
 function renderHistory(){
-  const body = (db.body||[]).slice().reverse();
-  const hist = db.history.slice().reverse();
-  let h = `<div class="card"><h2>📏 Замеры</h2>`;
-  h += body.length ? body.map(b=>`<div class="hist-item">${b.date}: талия ${b.waist||"—"} см · вес ${b.weight||"—"} кг</div>`).join("") : `<div class="muted">Пока нет замеров. Добавь во вкладке «Правила».</div>`;
-  h += `</div><div class="card"><h2>🏋️ Тренировки</h2>`;
-  h += hist.length ? hist.map(x=>`<div class="hist-item"><b>${x.date}</b> · Вариант ${x.variant} · ${x.title}<div class="muted">Выполнено ${x.pct}%</div></div>`).join("") : `<div class="muted">Пока пусто. Нажми «Завершить тренировку» после занятия.</div>`;
-  h += `</div><div class="row"><button class="btn" id="exportBtn">Скопировать данные</button><button class="btn" id="resetBtn" style="color:var(--danger)">Очистить всё</button></div>`;
-  document.getElementById("page-history").innerHTML = h;
+  const body=(db.body||[]).slice().reverse(), hist=db.history.slice().reverse(), g=db.goal||{};
+  let h=`<div class="card"><h2>🎯 Ожидание и реальность</h2>
+    <div class="muted">Синяя пунктирная линия — план к цели, зелёная — твои реальные замеры.</div>
+    <div class="grid3">
+      <label>Цель: вес, кг<input id="gWeight" inputmode="decimal" value="${esc(g.weight)}"></label>
+      <label>Цель: талия, см<input id="gWaist" inputmode="decimal" value="${esc(g.waist)}"></label>
+      <label>К дате<input id="gDate" type="date" value="${esc(g.date)}"></label>
+    </div>
+    <button class="btn main" id="saveGoal" style="width:100%;margin-top:8px">Сохранить цель</button>
+    <div class="seg" id="chartSeg" style="margin-top:12px"><button data-k="weight" class="${chartKind==="weight"?"on":""}">Вес</button><button data-k="waist" class="${chartKind==="waist"?"on":""}">Талия</button></div>
+    <div style="margin-top:8px">${goalChart(chartKind)}</div></div>`;
+  h+=`<div class="card"><h2>📏 Замеры</h2>
+    <div class="row"><input id="hWaist" class="inp" inputmode="decimal" placeholder="Талия, см"><input id="hWeight" class="inp" inputmode="decimal" placeholder="Вес, кг"><button class="btn main" id="saveBody2">+</button></div>`;
+  h+=body.length?body.map((b,i)=>`<div class="hist-item">${esc(b.date)}: талия ${esc(b.waist)||"—"} см · вес ${esc(b.weight)||"—"} кг <button class="btn small" data-delbody="${body.length-1-i}" style="float:right;padding:2px 8px">✕</button></div>`).join(""):`<div class="muted" style="margin-top:8px">Пока нет замеров.</div>`;
+  h+=`</div><div class="card"><h2>🏋️ Тренировки</h2>`;
+  h+=hist.length?hist.map(x=>`<div class="hist-item"><b>${esc(x.date)}</b> · Вариант ${esc(x.variant)} · ${esc(x.title)}<div class="muted">Выполнено ${esc(x.pct)}%</div></div>`).join(""):`<div class="muted">Пока пусто. Нажми «Завершить тренировку» после занятия.</div>`;
+  h+=`</div><div class="card" id="cloudCard"></div>`;
+  h+=`<div class="card"><h2>💾 Резервная копия</h2>
+    <div class="muted">Скопируй копию и сохрани её (например, в Заметках). На новом телефоне вставь её сюда и нажми «Восстановить».</div>
+    <div class="row"><button class="btn" id="exportBtn" style="flex:1">Скопировать копию</button></div>
+    <textarea id="backupTxt" placeholder="Сюда вставь копию для восстановления" rows="3"></textarea>
+    <div class="row"><button class="btn main" id="importBtn" style="flex:1">Восстановить из копии</button></div>
+    <div class="row"><button class="btn" id="resetBtn" style="color:var(--danger);flex:1">Очистить всё</button></div></div>`;
+  document.getElementById("page-history").innerHTML=h;
+  if(window.renderCloud) renderCloud();
 }
 
 let page = "workout";
@@ -546,8 +746,33 @@ document.querySelector("main").addEventListener("click", e=>{
     alertBox("Замер сохранён"); document.getElementById("waist").value=""; document.getElementById("weight").value=""; return;
   }
   if (t.id==="exportBtn"){
-    const txt = JSON.stringify(db);
-    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>alertBox("Скопировано"), ()=>{});
+    const txt = "FIT1:"+btoa(unescape(encodeURIComponent(JSON.stringify(db))));
+    const ta=document.getElementById("backupTxt"); ta.value=txt; ta.select();
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>alertBox("Копия скопирована"), ()=>alertBox("Скопируй текст из поля"));
+    else alertBox("Скопируй текст из поля");
+    return;
+  }
+  if (t.id==="importBtn"){
+    try{
+      let v=document.getElementById("backupTxt").value.trim();
+      if(v.startsWith("FIT1:")) v=decodeURIComponent(escape(atob(v.slice(5))));
+      const d=JSON.parse(v); if(!d||typeof d!=="object"||!d.sessions) throw 0;
+      db=Object.assign({variant:"A",day:null,sessions:{},last:{},history:[]},d); if(!PLAN[db.variant]) db.variant="A"; if(!PLAN[db.variant][db.day]) db.day=defaultDay(db.variant);
+      save(); alertBox("Данные восстановлены ✅"); renderAll();
+    }catch(err){ alertBox("Не похоже на копию трекера"); }
+    return;
+  }
+  if (t.id==="saveGoal"){
+    db.goal={weight:document.getElementById("gWeight").value.replace(",","."),waist:document.getElementById("gWaist").value.replace(",","."),date:document.getElementById("gDate").value};
+    save(); alertBox("Цель сохранена"); renderHistory(); return;
+  }
+  if (t.dataset.k){ chartKind=t.dataset.k; renderHistory(); return; }
+  if (t.id==="saveBody2"){
+    const w=document.getElementById("hWaist").value.replace(",","."), kg=document.getElementById("hWeight").value.replace(",",".");
+    if(!w&&!kg) return; db.body=db.body||[]; db.body.push({date:todayStr(),waist:w,weight:kg}); db.body.sort((a,b)=>a.date<b.date?-1:1); save(); alertBox("Замер сохранён"); renderHistory(); return;
+  }
+  if (t.dataset.delbody!==undefined){
+    if(t.dataset.c){ db.body.splice(+t.dataset.delbody,1); save(); renderHistory(); } else { t.dataset.c="1"; t.textContent="Удалить?"; }
     return;
   }
   if (t.id==="resetBtn"){
@@ -607,6 +832,76 @@ function beep(){
 }
 document.querySelectorAll(".timer [data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
 document.getElementById("timerStop").onclick = ()=>{ clearInterval(timerInt); clock.className="clock"; clock.textContent="1:30"; document.getElementById("timerLabel").textContent="Отдых между подходами"; };
+
+/* ======================= ОБЛАКО (Firebase) ======================= */
+const FB_CONFIG={apiKey:"AIzaSyDxiDrkVrUx2audU4aJX7mD7tlIQ_LWb3I",authDomain:"fitness-jahon.firebaseapp.com",projectId:"fitness-jahon",storageBucket:"fitness-jahon.firebasestorage.app",messagingSenderId:"99184666047",appId:"1:99184666047:web:a7d6aa8d97a4c9ef0e2d0a"};
+const cloud={ready:false,user:null,status:"Загрузка…",last:null,err:null};
+function loadScript(src){return new Promise((ok,no)=>{const s=document.createElement("script");s.src=src;s.onload=ok;s.onerror=no;document.head.appendChild(s);});}
+async function cloudInit(){
+  try{
+    const v="10.12.2",b="https://www.gstatic.com/firebasejs/"+v+"/";
+    await loadScript(b+"firebase-app-compat.js");
+    await Promise.all([loadScript(b+"firebase-auth-compat.js"),loadScript(b+"firebase-firestore-compat.js")]);
+    firebase.initializeApp(FB_CONFIG);
+    cloud.auth=firebase.auth(); cloud.fs=firebase.firestore(); cloud.ready=true;
+    cloud.auth.getRedirectResult().catch(e=>{cloud.err=e.message;renderCloud();});
+    cloud.auth.onAuthStateChanged(async u=>{
+      cloud.user=u; cloud.status=u?"Синхронизация…":"Не выполнен вход"; renderCloud();
+      if(u) await cloudPull();
+    });
+  }catch(e){cloud.status="Нет интернета — данные хранятся на телефоне";renderCloud();}
+}
+async function cloudPull(){
+  try{
+    const ref=cloud.fs.collection("users").doc(cloud.user.uid), snap=await ref.get();
+    const r=snap.exists?snap.data():null;
+    if(r&&r.updated>(db.updated||0)){
+      db=Object.assign({variant:"A",day:null,sessions:{},last:{},history:[]},JSON.parse(r.data));
+      if(!PLAN[db.variant])db.variant="A"; if(!PLAN[db.variant][db.day])db.day=defaultDay(db.variant);
+      try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){}
+      renderAll();
+    }else{ await cloudWrite(); }
+    cloud.last=new Date(); cloud.status="Синхронизировано"; cloud.err=null;
+  }catch(e){cloud.status="Ошибка синхронизации";cloud.err=e.message;}
+  renderCloud();
+}
+async function cloudWrite(){
+  if(!cloud.user)return;
+  await cloud.fs.collection("users").doc(cloud.user.uid).set({data:JSON.stringify(db),updated:db.updated||Date.now()});
+  cloud.last=new Date(); cloud.status="Синхронизировано";
+}
+let pushT;
+window.cloudPush=function(){
+  if(!cloud.user)return; clearTimeout(pushT);
+  pushT=setTimeout(()=>cloudWrite().then(renderCloud).catch(e=>{cloud.status="Не сохранено в облако (нет сети?)";cloud.err=e.message;renderCloud();}),1500);
+};
+window.renderCloud=function(){
+  const el=document.getElementById("cloudCard"); if(!el)return;
+  const t=cloud.last?cloud.last.toLocaleTimeString("ru-RU",{hour:"2-digit",minute:"2-digit"}):"";
+  let h=`<h2>☁️ Облако</h2>`;
+  if(cloud.user){
+    h+=`<div class="muted">Вход: ${esc(cloud.user.email||"")}</div><div style="margin:6px 0"><b style="color:var(--accent)">${esc(cloud.status)}</b>${t?` · ${t}`:""}</div>
+        <div class="muted">Данные сохраняются автоматически. На другом телефоне просто войди тем же Google-аккаунтом.</div>
+        <div class="row"><button class="btn" id="syncNow" style="flex:1">Синхронизировать</button><button class="btn" id="signOut">Выйти</button></div>`;
+  }else{
+    h+=`<div class="muted">Войди через Google, чтобы данные хранились в облаке и не пропадали, и были видны на любом телефоне.</div>
+        <div style="margin:6px 0" class="muted">${esc(cloud.status)}</div>
+        <button class="btn main" id="signIn" style="width:100%" ${cloud.ready?"":"disabled"}>Войти через Google</button>`;
+  }
+  if(cloud.err) h+=`<div class="muted" style="color:var(--warn);margin-top:6px">${esc(cloud.err)}</div>`;
+  el.innerHTML=h;
+};
+document.querySelector("main").addEventListener("click",async e=>{
+  const t=e.target;
+  if(t.id==="signIn"){
+    const p=new firebase.auth.GoogleAuthProvider();
+    try{await cloud.auth.signInWithPopup(p);}
+    catch(err){ if(/popup|operation-not-supported|web-storage/.test(err.code||"")) cloud.auth.signInWithRedirect(p); else {cloud.err=err.message;renderCloud();} }
+  }
+  if(t.id==="signOut"){await cloud.auth.signOut();}
+  if(t.id==="syncNow"){cloud.status="Синхронизация…";renderCloud();await cloudPull();}
+});
+cloudInit();
 
 renderAll();
 </script>

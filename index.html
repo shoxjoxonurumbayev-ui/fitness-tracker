@@ -942,6 +942,110 @@ document.querySelector("main").addEventListener("click",e=>{
     db.body.sort((a,b)=>a.date<b.date?-1:1);save();alertBox("Замеры сохранены ✅");renderHistory();return;}
 });
 
+/* ======================= ЗАМЕНЫ УПРАЖНЕНИЙ ======================= */
+const ALT_T={legpress:"т",smithsquat:"с",captain:"т",dips:"т",triceps:"б",abcrunch:"т",pullup:"т",pulldown:"б",row:"б",hammerrow:"т"};
+const T_LABEL={т:"🏋️ Тренажёр",г:"💪 Гантели",б:"🔗 Блок",с:"🔩 Смит",в:"🧍 Свой вес"};
+const ALT={
+  smithsquat:["legpress",{t:"т",n:"Гакк-приседания в тренажёре",tip:"Спина плотно прижата к спинке, стопы на ширине плеч. Опускайся до параллели бедра, колени по направлению носков."},{t:"г",n:"Приседания с гантелью у груди (гоблет)",tip:"Гантель у груди вертикально, спина прямая, пятки на полу."}],
+  legpress:["smithsquat",{t:"т",n:"Гакк-приседания в тренажёре",tip:"Спина прижата, стопы на платформе на ширине плеч, колени не заваливаются внутрь."},{t:"г",n:"Болгарские выпады с гантелями",tip:"Задняя нога на скамье, гантели в руках. Опускайся вертикально, колено передней ноги над стопой."}],
+  legext:[{t:"г",n:"Выпады с гантелями",tip:"Длинный шаг, корпус вертикально, колено задней ноги почти касается пола."},{t:"г",n:"Приседания с гантелью у груди (гоблет)",tip:"Спина прямая, опускайся до параллели, пятки на полу."}],
+  legcurl:[{t:"т",n:"Сгибание ног сидя в тренажёре",tip:"Валик над пятками, бёдра зафиксированы верхним валиком. Сгибай до упора, разгибай медленно."},{t:"г",n:"Румынская тяга с гантелями",tip:"Колени чуть согнуты, таз назад, спина ровная. Гантели скользят вдоль ног до середины голени."}],
+  calfmachine:[{t:"т",n:"Подъём на носки в тренажёре для жима ногами",tip:"Носки на краю платформы, колени почти прямые. Толкай платформу носками, пятки опускай до растяжения."},{t:"г",n:"Подъём на носки стоя с гантелями",tip:"Носки на степ-платформе, гантели в руках. Полная амплитуда, пауза вверху."}],
+  kickback:[{t:"т",n:"Ягодичный мост в тренажёре или Смите",tip:"Лопатки на скамье, вес на тазе через мягкую накладку. Вверху сожми ягодицы, поясницу не перегибай."},{t:"г",n:"Ягодичный мост с гантелью",tip:"Лопатки на скамье, гантель на тазе. Вверху сожми ягодицы на 1 сек."}],
+  abcrunch:["captain",{t:"б",n:"Скручивания на верхнем блоке стоя на коленях",tip:"Канат у головы. Скручивайся вниз силой пресса, таз неподвижен."},{t:"в",n:"Скручивания лёжа на полу",tip:"Поясница прижата, поднимай только лопатки, тянись грудью к коленям."}],
+  plank:[{t:"в",n:"Боковая планка",tip:"Локоть под плечом, тело одной линией. По 30 сек на сторону."},{t:"в",n:"«Мёртвый жук»",tip:"Лёжа на спине, поясница прижата. Медленно опускай противоположные руку и ногу."}],
+  chestpress:[{t:"с",n:"Жим лёжа в тренажёре Смита",tip:"Гриф над серединой груди, лопатки сведены. Опускай до касания груди, локти под 45°."},{t:"г",n:"Жим гантелей лёжа",tip:"Лопатки сведены, опускай гантели до уровня груди, жми вверх."}],
+  inclinepress:[{t:"с",n:"Жим в Смите на наклонной скамье (30°)",tip:"Гриф к верху груди, лопатки прижаты к скамье."},{t:"г",n:"Жим гантелей на наклонной скамье",tip:"Угол 30°, опускай гантели к верху груди под контролем."}],
+  pecdeck:[{t:"б",n:"Сведение рук в кроссовере",tip:"Шаг вперёд, корпус чуть наклонён, локти слегка согнуты. Своди руки перед грудью."},{t:"г",n:"Разводка гантелей лёжа",tip:"Лёгкий вес, локти чуть согнуты, опускай руки в стороны до растяжения груди."}],
+  shoulderpress:[{t:"с",n:"Жим в Смите сидя",tip:"Скамья под грифом, жми от подбородка вверх, поясницу не прогибай."},{t:"г",n:"Жим гантелей сидя",tip:"Спина на спинке, гантели от плеч вверх."}],
+  lateralm:[{t:"б",n:"Отведение руки на нижнем блоке",tip:"Стань боком к блоку, рукоять в дальней руке. Поднимай в сторону до уровня плеча."},{t:"г",n:"Махи гантелями в стороны",tip:"Лёгкий вес, до уровня плеч, без раскачки."}],
+  triceps:["dips",{t:"б",n:"Разгибание рук с канатом на блоке",tip:"Локти прижаты, внизу разводи концы каната в стороны."},{t:"г",n:"Французский жим с гантелью сидя",tip:"Гантель двумя руками за головой, локти смотрят вверх и не разъезжаются."}],
+  dips:["triceps",{t:"с",n:"Жим узким хватом в Смите",tip:"Хват чуть уже плеч, локти вдоль корпуса. Опускай к нижней части груди."},{t:"в",n:"Отжимания от скамьи",tip:"Руки на скамье сзади, ноги впереди. Опускайся до 90° в локтях."}],
+  captain:["abcrunch",{t:"в",n:"Подъём ног лёжа на скамье",tip:"Держись за скамью над головой, поясница прижата. Поднимай ноги до 90° медленно."}],
+  pulldown:["pullup",{t:"б",n:"Тяга верхнего блока узким хватом",tip:"V-рукоять, тяни к верху груди, локти вниз вдоль корпуса."},{t:"г",n:"Пуловер с гантелью лёжа",tip:"Лёжа поперёк скамьи, гантель за голову и обратно над грудью, руки почти прямые."}],
+  row:["hammerrow",{t:"г",n:"Тяга гантели одной рукой с упором",tip:"Колено и рука на скамье, спина ровная. Тяни локоть к поясу."}],
+  hammerrow:["row",{t:"т",n:"Тяга Т-грифа с упором грудью",tip:"Грудь на подушке, тяни рукояти к поясу, своди лопатки."},{t:"г",n:"Тяга гантелей в наклоне с упором грудью",tip:"Лёжа грудью на наклонной скамье, тяни гантели к поясу."}],
+  pullup:["pulldown",{t:"б",n:"Пуловер на верхнем блоке",tip:"Руки почти прямые, тяни рукоять дугой от уровня головы к бёдрам."},{t:"г",n:"Пуловер с гантелью лёжа",tip:"Лёжа поперёк скамьи, руки почти прямые."}],
+  facepull:[{t:"т",n:"Обратные разведения в «Бабочке»",tip:"Сядь лицом к спинке, руки прямые. Разводи назад силой задних дельт."},{t:"г",n:"Разведения гантелей в наклоне",tip:"Корпус наклонён, лёгкий вес, разводи руки в стороны, своди лопатки."}],
+  cablecurl:[{t:"т",n:"Сгибание рук в тренажёре (скамья Скотта)",tip:"Плечи на подушке, сгибай до упора, опускай медленно."},{t:"г",n:"Сгибание рук с гантелями",tip:"Локти прижаты к бокам, без раскачки."}],
+  hyper:[{t:"г",n:"Румынская тяга с гантелями",tip:"Колени чуть согнуты, таз назад, спина ровная."},{t:"т",n:"Обратная гиперэкстензия",tip:"Лёжа животом на скамье, ноги свисают. Поднимай прямые ноги до линии тела."}]
+};
+const altType=a=>typeof a==="string"?ALT_T[a]:a.t;
+function curEx(id,s){
+  const base=EX[id],k=(s.swap||{})[id];
+  if(k===undefined||!ALT[id]||!ALT[id][k]) return {e:base,anim:id,alt:false};
+  const a=ALT[id][k];
+  if(typeof a==="string"){const e=EX[a];return {e:{...e,s:base.s,r:base.r},anim:a,alt:true};}
+  return {e:{n:a.n,tip:a.tip,s:base.s,r:base.r,m:base.m},anim:null,alt:true};
+}
+function renderWorkout(){
+  const p = PLAN[db.variant][db.day], s = sess();
+  const pct = countProgress();
+  let h = `<div class="card"><h2>${p.title}</h2>
+    <div class="muted">≈2 часа: разминка 15 мин · силовая 70–75 мин · кардио 20–25 мин · заминка 10 мин</div>
+    ${db.variant==="B" ? `<div class="muted" style="margin-top:6px">Упражнения с меткой <span class="tag">из Вт</span> перенесены со вторника.</div>`:""}
+    ${p.note ? `<div class="muted" style="margin-top:6px">💡 ${p.note}</div>`:""}
+    <div class="muted" style="margin-top:6px">🔄 Кнопка «Аналоги» — чем заменить упражнение: тренажёр ↔ гантели ↔ блок.</div>
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="muted" style="margin-top:4px">Выполнено: ${pct}%</div></div>`;
+  h += `<div class="block-title">1. Разминка · 10–15 мин</div>` + simpleList(WARMUP,"warm");
+  h += `<div class="block-title">2. Силовая · отдых 60–90 сек</div>`;
+  p.ex.forEach((id,idx)=>{
+    const C=curEx(id,s), e=C.e, base=EX[id];
+    const st = s.ex[id] || {w:Array(base.s).fill(""), done:Array(base.s).fill(false)};
+    const allDone = st.done.length && st.done.every(Boolean);
+    const last = db.last[id];
+    const moved = p.from && p.from.includes(id);
+    const alts=ALT[id]||[], cur=(s.swap||{})[id];
+    h += `<div class="ex ${allDone?"done":""}" data-id="${id}">
+      <div class="ex-top">
+        <div class="num">${idx+1}</div>
+        <div style="flex:1">
+          <div class="ex-name">${e.n}${moved?'<span class="tag">из Вт</span>':""}${C.alt?'<span class="tag" style="background:#10324f;color:#7cc0ff">аналог</span>':""}</div>
+          <div class="ex-meta">${e.s} подхода × ${e.r}</div>
+        </div>
+        ${alts.length?`<button class="btn small swapbtn" data-swapopen="${id}">🔄 Аналоги</button>`:""}
+      </div>
+      <div class="swapbox hidden" id="sw_${id}">
+        <div class="muted" style="margin-bottom:6px">Аналоги на те же мышцы — нажми, чтобы выбрать:</div>
+        ${C.alt?`<button class="altopt" data-swap="${id}" data-k="-1">↩ Вернуть: ${base.n}</button>`:""}
+        ${alts.map((a,k)=>k===cur?"":`<button class="altopt" data-swap="${id}" data-k="${k}"><span class="atype">${T_LABEL[altType(a)]||""}</span>${typeof a==="string"?EX[a].n+" 🎬":a.n}</button>`).join("")}
+      </div>
+      <div class="anim">${C.anim?`<svg viewBox="0 -12 200 172" data-anim="${C.anim}"></svg>`:`<div class="noanim">${T_LABEL[altType(ALT[id][cur])]||"🔄"}<br><span>анимация этого аналога — по кнопке «Видео техники»</span></div>`}
+        <div class="side">${e.m&&e.m.length?`<div class="mus">🔴 Нагрузка: ${e.m.map(x=>MUSCLE_NAMES[x]).join(", ")}</div>`:""}${e.tip}<br><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n.replace(/\(.*?\)|«|»/g,"")+" техника выполнения")}" target="_blank" rel="noopener">▶ Видео техники</a></div></div>
+      <div class="sets">`;
+    for (let i=0;i<base.s;i++){
+      h += `<div class="set">
+        <input inputmode="decimal" placeholder="кг" value="${st.w[i]||""}" data-w="${id}" data-i="${i}">
+        <button class="${st.done[i]?"ok":""}" data-d="${id}" data-i="${i}">${st.done[i]?"✓":"Подход "+(i+1)}</button>
+      </div>`;
+    }
+    h += `</div>${last?`<div class="prev">Прошлый раз (${last.date}): ${last.w.filter(x=>x!=="").join(" / ")||"—"} кг</div>`:""}</div>`;
+  });
+  h += `<div class="block-title">3. Кардио</div>
+    <label class="simple"><input type="checkbox" id="cardioChk" ${s.cardio?"checked":""}><span class="t">${CARDIO[p.cardio]}</span></label>`;
+  h += `<div class="block-title">4. Заминка · 10 мин</div>` + simpleList(COOLDOWN,"cool");
+  h += `<div class="row" style="margin-top:14px"><button class="btn main" id="finish" style="flex:1">Завершить тренировку</button></div>`;
+  if (db.variant==="B"){
+    h += `<div class="card" style="margin-top:14px"><b>Во вторник, если не попал в зал:</b>
+      <div class="muted">Не пропускай движение полностью: 8–10 тыс. шагов или 30–40 мин быстрой ходьбы. Это помогает сжигать жир и не мешает восстановлению.</div></div>`;
+  }
+  document.getElementById("page-workout").innerHTML = h;
+  document.querySelectorAll("svg[data-anim]").forEach(sv=>mountAnim(sv, sv.dataset.anim));
+}
+(function(){const st=document.createElement("style");st.textContent=`.swapbtn{white-space:nowrap;align-self:flex-start;background:#10324f;color:#7cc0ff}
+.swapbox{margin-top:10px;background:var(--card2);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:6px}.swapbox.hidden{display:none}
+.atype{display:block;font-size:11px;color:#7cc0ff;font-weight:700;margin-bottom:2px}
+.altopt{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:10px;padding:11px 12px;font-size:14px}
+.noanim{width:100%;min-height:120px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#7cc0ff;font-size:20px;font-weight:700;padding:10px;line-height:1.2;background:linear-gradient(#232833,#1a1e26);border-radius:10px}.noanim span{font-size:12px;color:var(--muted)}
+@media (min-width:720px){.noanim{width:240px;flex:none}}`;document.head.appendChild(st);})();
+document.querySelector("main").addEventListener("click",e=>{
+  const t=e.target.closest("button"); if(!t) return;
+  if(t.dataset.swapopen){document.getElementById("sw_"+t.dataset.swapopen).classList.toggle("hidden");return;}
+  if(t.dataset.swap){const s=sess();s.swap=s.swap||{};const k=+t.dataset.k;if(k<0)delete s.swap[t.dataset.swap];else s.swap[t.dataset.swap]=k;save();renderWorkout();
+    const el=document.querySelector(`.ex[data-id="${t.dataset.swap}"]`);el&&window.scrollTo({top:el.getBoundingClientRect().top+scrollY-140});alertBox(k<0?"Вернул основное":"Аналог выбран");}
+});
+
 /* ======================= ОБЛАКО (Firebase) ======================= */
 const FB_CONFIG={apiKey:"AIzaSyDxiDrkVrUx2audU4aJX7mD7tlIQ_LWb3I",authDomain:"fitness-jahon.firebaseapp.com",projectId:"fitness-jahon",storageBucket:"fitness-jahon.firebasestorage.app",messagingSenderId:"99184666047",appId:"1:99184666047:web:a7d6aa8d97a4c9ef0e2d0a"};
 const cloud={ready:false,user:null,status:"Загрузка…",last:null,err:null};

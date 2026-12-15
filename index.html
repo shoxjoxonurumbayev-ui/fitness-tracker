@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-title" content="Фитнес">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 100 100%27%3E%3Crect width=%27100%27 height=%27100%27 rx=%2722%27 fill=%27%233ddc97%27/%3E%3Ctext x=%2750%27 y=%2768%27 font-size=%2756%27 text-anchor=%27middle%27%3E💪%3C/text%3E%3C/svg%3E">
+<meta name="theme-color" content="#0f1115">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Фитнес-трекер</title>
+<meta name="claude:search" content="Мобильный трекер тренировок в зале на три дня в неделю с вариантом на два дня. Для каждого упражнения есть анимированная схема движения, подсказка по технике, поля для веса по подходам и таймер отдыха. Тёмный интерфейс, похожий на приложение для фитнеса, с вкладками правил и истории.">
+<style>
+:root{
+  --bg:#0f1115;--card:#181b22;--card2:#20242d;--text:#eef0f4;--muted:#9aa3b2;
+  --accent:#3ddc97;--accent2:#4da3ff;--warn:#ffb547;--danger:#ff6b6b;--line:#2a2f3a;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;padding-bottom:90px}
+header{position:sticky;top:0;z-index:10;background:rgba(15,17,21,.95);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 14px 10px}
+h1{font-size:19px;margin:0 0 8px;display:flex;justify-content:space-between;align-items:center}
+h1 small{font-size:12px;color:var(--muted);font-weight:400}
+.seg{display:flex;gap:6px;background:var(--card);padding:4px;border-radius:12px}
+.seg button{flex:1;border:0;background:transparent;color:var(--muted);padding:9px 6px;border-radius:9px;font-size:14px;font-weight:600}
+.seg button.on{background:var(--accent);color:#06281a}
+.days{margin-top:8px}
+.days .seg button.on{background:var(--accent2);color:#04203f}
+main{padding:12px 14px;max-width:720px;margin:0 auto}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.card h2{font-size:16px;margin:0 0 6px}
+.muted{color:var(--muted);font-size:13px}
+.block-title{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:18px 2px 8px}
+.ex{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.ex.done{border-color:var(--accent);opacity:.75}
+.ex-top{display:flex;gap:10px;align-items:flex-start}
+.num{min-width:28px;height:28px;border-radius:8px;background:var(--card2);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px}
+.ex.done .num{background:var(--accent);color:#06281a}
+.ex-name{font-weight:650;font-size:15px}
+.ex-meta{color:var(--muted);font-size:13px;margin-top:2px}
+.tag{display:inline-block;font-size:11px;padding:1px 7px;border-radius:20px;background:#3a2c10;color:var(--warn);margin-left:6px;vertical-align:middle;font-weight:600}
+.tip{font-size:13px;color:#c7ccd6;background:var(--card2);border-radius:10px;padding:8px 10px;margin-top:8px;display:none}
+.ex.open .tip{display:block}
+.sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.set{display:flex;flex-direction:column;align-items:center;gap:3px}
+.set input{width:62px;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:9px;padding:7px 4px;text-align:center;font-size:14px}
+.set button{width:62px;border:1px solid var(--line);background:transparent;color:var(--muted);border-radius:9px;padding:5px 0;font-size:12px}
+.set button.ok{background:var(--accent);color:#06281a;border-color:var(--accent);font-weight:700}
+.prev{font-size:12px;color:var(--muted);margin-top:6px}
+.row{display:flex;gap:8px;margin-top:8px}
+.btn{border:0;border-radius:10px;padding:9px 12px;font-weight:600;font-size:14px;background:var(--card2);color:var(--text)}
+.btn.main{background:var(--accent);color:#06281a}
+.btn.small{padding:6px 10px;font-size:13px}
+.simple{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+.simple input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent)}
+.simple .t{flex:1}
+.progress{height:6px;background:var(--card2);border-radius:6px;overflow:hidden;margin-top:8px}
+.progress i{display:block;height:100%;background:var(--accent);width:0;transition:width .3s}
+.timer{position:fixed;left:0;right:0;bottom:0;background:#12151b;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:flex;align-items:center;gap:10px;z-index:20}
+.timer .clock{font-size:26px;font-weight:700;font-variant-numeric:tabular-nums;min-width:78px}
+.timer .clock.run{color:var(--accent)}
+.timer .clock.end{color:var(--warn)}
+.timer .sp{flex:1}
+ul.rules{margin:6px 0 0;padding-left:18px}
+ul.rules li{margin:4px 0}
+.hist-item{border-bottom:1px solid var(--line);padding:8px 0;font-size:14px}
+.hist-item:last-child{border:0}
+.tabs-bottom{display:flex;gap:6px;margin-top:8px}
+.tabs-bottom button{flex:1;border:1px solid var(--line);background:transparent;color:var(--muted);padding:7px;border-radius:9px;font-size:13px}
+.tabs-bottom button.on{color:var(--text);border-color:var(--accent2)}
+.hidden{display:none}
+/* мобильная версия */
+body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+header{padding:10px 12px 8px;padding-top:calc(10px + env(safe-area-inset-top))}
+h1{font-size:18px;margin-bottom:6px}
+.seg button{padding:10px 4px;font-size:14px}
+main{padding:10px 12px}
+.tabs-bottom{position:fixed;left:0;right:0;bottom:0;z-index:21;margin:0;gap:0;background:#12151b;border-top:1px solid var(--line);padding:4px 6px calc(4px + env(safe-area-inset-bottom))}
+.tabs-bottom button{border:0;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;font-size:12px;border-radius:10px}
+.tabs-bottom button b{font-size:20px;font-weight:400}
+.tabs-bottom button.on{color:var(--accent);background:var(--card)}
+.timer{bottom:calc(62px + env(safe-area-inset-bottom));left:10px;right:10px;border:1px solid var(--line);border-radius:16px;padding:8px 12px;box-shadow:0 6px 24px rgba(0,0,0,.5)}
+.anim{flex-direction:column;align-items:stretch;padding:8px}
+.anim svg{width:100%;height:auto;max-height:230px}
+.anim .side{padding:2px 4px 4px}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:8px}
+.set input,.set button{width:100%}
+.set input{font-size:16px;padding:10px 4px}
+.set button{padding:10px 0;font-size:13px}
+.simple{padding:12px}
+@media (min-width:720px){.anim{flex-direction:row;align-items:center}.anim svg{width:240px;flex:none}}
+
+.anim{display:flex;gap:10px;align-items:center;margin-top:10px;background:var(--card2);border-radius:12px;padding:6px}
+.anim svg{width:150px;height:128px;flex:none}
+.anim .side{flex:1;font-size:13px;color:#c7ccd6}
+.anim a{display:inline-block;margin-top:6px;color:var(--accent2);text-decoration:none;font-weight:600}
+@media (min-width:520px){.anim svg{width:190px;height:162px}}
+
+</style>
+</head>
+<body>
+<header>
+  <h1>💪 Фитнес-трекер <small id="today"></small></h1>
+  <div class="seg" id="variantSeg">
+    <button data-v="A" class="on">Вариант A · Вт Чт Сб</button>
+    <button data-v="B">Вариант B · Чт Сб</button>
+  </div>
+  <div class="days"><div class="seg" id="daySeg"></div></div>
+</header>
+
+<main>
+  <section id="page-workout"></section>
+  <section id="page-rules" class="hidden"></section>
+  <section id="page-history" class="hidden"></section>
+</main>
+
+<nav class="tabs-bottom" id="pageSeg">
+  <button data-p="workout" class="on"><b>🏋️</b>Тренировка</button>
+  <button data-p="rules"><b>📋</b>Правила</button>
+  <button data-p="history"><b>📈</b>История</button>
+</nav>
+<div class="timer" id="timerBar">
+  <div class="clock" id="clock">1:30</div>
+  <div class="sp muted" id="timerLabel">Отдых между подходами</div>
+  <button class="btn small" data-t="60">60</button>
+  <button class="btn small" data-t="90">90</button>
+  <button class="btn small" id="timerStop">■</button>
+</div>
+
+<script>
+/* ======================= АНИМАЦИИ УПРАЖНЕНИЙ ======================= */
+const RIG = {T:44, TH:36, SN:34, UA:26, FA:24, NECK:5, HEAD:9};
+function dirA(a){const r=a*Math.PI/180;return [Math.sin(r),-Math.cos(r)];}
+function add(a,b,k=1){return [a[0]+b[0]*k,a[1]+b[1]*k];}
+function ik(a,b,l1,l2,s){
+  let dx=b[0]-a[0], dy=b[1]-a[1]; let d=Math.hypot(dx,dy)||0.001;
+  const ux=dx/d, uy=dy/d;
+  const dd=Math.min(l1+l2-0.05, Math.max(Math.abs(l1-l2)+0.05, d));
+  const x=(l1*l1-l2*l2+dd*dd)/(2*dd), h=Math.sqrt(Math.max(0,l1*l1-x*x));
+  const j=[a[0]+ux*x+s*uy*h, a[1]+uy*x-s*ux*h];
+  return [j,[a[0]+ux*dd,a[1]+uy*dd]];
+}
+function lerpObj(a,b,k){
+  if (typeof a==="number" && typeof b==="number") return a+(b-a)*k;
+  if (Array.isArray(a) && Array.isArray(b)) return a.map((v,i)=>lerpObj(v,b[i],k));
+  if (a && typeof a==="object" && b && typeof b==="object"){const o={};for(const key in a){o[key]= key in b? lerpObj(a[key],b[key],k): a[key];}return o;}
+  return a;
+}
+
+function solveSide(p){
+  const td=dirA(p.t||0), front=[-td[1],td[0]];
+  const hip=p.hip, sh=add(hip,td,RIG.T), head=add(hip,td,RIG.T+RIG.NECK+RIG.HEAD);
+  const hand = p.chest ? add(add(hip,td,30),front,13) : p.hand;
+  const hand2 = p.hand2 || (p.chest ? add(add(hip,td,30),front,11) : hand);
+  const [el,ha]=ik(sh,hand,RIG.UA,RIG.FA,p.eb??-1);
+  const [el2,ha2]=ik(sh,hand2,RIG.UA,RIG.FA,p.eb2??(p.eb??-1));
+  const [kn,ft]=ik(hip,p.foot,RIG.TH,RIG.SN,p.kb??1);
+  const [kn2,ft2]=ik(hip,p.foot2||p.foot,RIG.TH,RIG.SN,p.kb2??(p.kb??1));
+  const fd=dirA(p.fo??90), fd2=dirA(p.fo2??(p.fo??90));
+  return {hip,sh,head,el,ha,el2,ha2,kn,ft,kn2,ft2,toe:add(ft,fd,11),toe2:add(ft2,fd2,11),neck:add(hip,td,RIG.T+RIG.NECK)};
+}
+function solveFront(p){
+  const y=p.dy||0;
+  const shR=[116,42+y], shL=[84,42+y], hipR=[109,82+y], hipL=[91,82+y];
+  const hR=p.hand, hL=[200-p.hand[0],p.hand[1]];
+  const [elR,haR]=ik(shR,hR,RIG.UA,RIG.FA,p.eb??1);
+  const [elL0,haL0]=ik([200-shL[0],shL[1]],[200-hL[0],hL[1]],RIG.UA,RIG.FA,p.eb??1);
+  const elL=[200-elL0[0],elL0[1]], haL=[200-haL0[0],haL0[1]];
+  const fR=[113,148], fL=[87,148];
+  const [knR,ftR]=ik(hipR,fR,RIG.TH,RIG.SN,-1);
+  const [knL0,ftL0]=ik([200-hipL[0],hipL[1]],[200-fL[0],fL[1]],RIG.TH,RIG.SN,-1);
+  return {front:true,shR,shL,hipR,hipL,elR,haR,elL,haL:haL,knR,ftR,knL:[200-knL0[0],knL0[1]],ftL:[200-ftL0[0],ftL0[1]],
+          head:[100,22+y],neck:[100,35+y]};
+}
+
+const BENCH_FLAT=[[34,118,146,118],[44,118,44,149],[136,118,136,149]];
+const ANIM = {
+  squat:{f:[{hip:[100,80],t:2,foot:[106,148],chest:1},{hip:[80,113],t:30,foot:[106,148],chest:1}],eq:{db:"chest"}},
+  rdl:{f:[{hip:[100,80],t:0,foot:[104,148],hand:[102,86]},{hip:[82,86],t:78,foot:[104,148],hand:[128,125]}],eq:{db:1}},
+  legpress:{f:[{hip:[70,120],t:-58,foot:[100,76],hand:[74,116],eb:1,kb:-1},{hip:[70,120],t:-58,foot:[118,64],hand:[74,116],eb:1,kb:-1}],
+    eq:{lines:[[14,90,80,128],[80,128,80,150],[40,104,40,150]],platform:1}},
+  lunge:{f:[{hip:[95,86],t:2,foot:[127,148],foot2:[63,148],hand:[97,92],fo2:120},{hip:[95,113],t:4,foot:[127,148],foot2:[63,148],hand:[98,119],fo2:120}],eq:{db:1}},
+  legcurl:{f:[{hip:[112,110],t:-90,foot:[178,110],hand:[52,122],fo:180,eb:1},{hip:[112,110],t:-90,foot:[132,80],hand:[52,122],fo:180,eb:1}],
+    eq:{lines:[[30,118,160,118],[50,118,50,149],[150,118,150,149]],pad:"foot"}},
+  calf:{f:[{hip:[100,80],t:0,foot:[104,148],hand:[102,86],toe:1},{hip:[100,72],t:0,foot:[104,140],hand:[102,78],fo:135}],eq:{db:1,step:1}},
+  plank:{f:[{hip:[96,124],t:78,foot:[28,140],hand:[160,147],eb:1,fo:180},{hip:[96,121],t:79,foot:[28,140],hand:[160,147],eb:1,fo:180}],dur:3},
+  deadbug:{f:[{hip:[118,140],t:-90,foot:[150,104],foot2:[152,102],hand:[72,92],hand2:[74,92],kb:-1,kb2:-1,eb:1,eb2:1,fo:20,fo2:20},
+              {hip:[118,140],t:-90,foot:[182,136],foot2:[152,102],hand:[72,92],hand2:[26,128],kb:-1,kb2:-1,eb:1,eb2:1,fo:30,fo2:20}]},
+  bench:{f:[{hip:[112,111],t:-90,foot:[152,148],hand:[70,62],eb:1},{hip:[112,111],t:-90,foot:[152,148],hand:[72,96],eb:1}],eq:{db:1,lines:BENCH_FLAT}},
+  incline:{f:[{hip:[112,114],t:-58,foot:[152,148],hand:[82,42],eb:1},{hip:[112,114],t:-58,foot:[152,148],hand:[84,80],eb:1}],
+    eq:{db:1,lines:[[118,120,60,84],[118,120,118,149],[70,92,70,149]]}},
+  ohp:{f:[{hip:[96,112],t:0,foot:[136,148],hand:[108,62],eb:-1},{hip:[96,112],t:0,foot:[136,148],hand:[100,20],eb:-1}],
+    eq:{db:1,lines:[[80,116,130,116],[86,116,86,149],[124,116,124,149],[84,116,84,60]]}},
+  fly:{front:1,f:[{hand:[162,48],eb:-1},{hand:[106,74],eb:-1}],eq:{cable:[196,4]}},
+  lateral:{front:1,f:[{hand:[124,90],eb:1},{hand:[164,46],eb:1}],eq:{db:1}},
+  triceps:{f:[{hip:[96,80],t:12,foot:[102,148],hand:[128,56],eb:-1},{hip:[96,80],t:12,foot:[102,148],hand:[112,86],eb:-1}],eq:{cable:[142,-6],handle:1}},
+  kneeraise:{nofloor:1,f:[{hip:[100,92],t:0,foot:[102,160],hand:[101,1],eb:-1},{hip:[100,92],t:-6,foot:[134,124],hand:[101,1],eb:-1}],eq:{pullbar:1}},
+  sideplank:{f:[{hip:[98,118],t:66,foot:[28,146],hand:[160,146],hand2:[146,54],eb:-1,eb2:1,fo:180},{hip:[98,114],t:66,foot:[28,146],hand:[160,146],hand2:[146,54],eb:-1,eb2:1,fo:180}],dur:3},
+  pulldown:{f:[{hip:[94,116],t:-6,foot:[134,148],hand:[94,26],eb:-1},{hip:[94,116],t:-10,foot:[134,148],hand:[100,74],eb:-1}],
+    eq:{cable:[96,-10],handle:1,lines:[[76,120,118,120],[96,120,96,149],[116,96,140,96]]}},
+  row:{f:[{hip:[70,118],t:12,foot:[126,122],hand:[118,98],eb:-1,fo:30},{hip:[70,118],t:-6,foot:[126,122],hand:[80,104],eb:-1,fo:30}],
+    eq:{cable:[198,104],handle:1,lines:[[46,122,96,122],[70,122,70,149],[134,108,134,149]]}},
+  dbrow:{f:[{hip:[82,84],t:88,foot:[86,148],hand:[130,132],hand2:[142,118],eb:-1,eb2:-1},{hip:[82,84],t:88,foot:[86,148],hand:[114,100],hand2:[142,118],eb:1,eb2:-1}],
+    eq:{db:"hand",lines:[[118,122,188,122],[126,122,126,149],[180,122,180,149]]}},
+  hipthrust:{f:[{hip:[100,138],t:-74,foot:[140,148],hand:[102,128],kb:1},{hip:[100,110],t:-92,foot:[140,148],hand:[102,100],kb:1}],
+    eq:{plate:1,lines:[[22,116,62,116],[26,116,26,149],[58,116,58,149]]}},
+  facepull:{f:[{hip:[90,80],t:-4,foot:[96,148],hand:[138,32],eb:-1},{hip:[90,80],t:-6,foot:[96,148],hand:[100,22],eb:1}],eq:{cable:[198,28],handle:1}},
+  curl:{f:[{hip:[100,80],t:0,foot:[104,148],hand:[103,86],eb:-1},{hip:[100,80],t:0,foot:[104,148],hand:[112,46],eb:-1}],eq:{db:1}},
+  pallof:{f:[{hip:[96,80],t:0,foot:[102,148],hand:[110,58],eb:-1},{hip:[96,80],t:0,foot:[102,148],hand:[144,56],eb:-1}],eq:{cableDepth:1,handle:1}},
+  hyper:{f:[{hip:[104,98],t:135,foot:[44,136],chest:1,fo:200},{hip:[104,98],t:68,foot:[44,136],chest:1,fo:200}],
+    eq:{lines:[[90,104,116,104],[104,104,104,149],[40,140,58,128],[50,134,50,149]]}}
+};
+
+const SVGNS="http://www.w3.org/2000/svg";
+function ln(g,a,b,w,c,op){const l=document.createElementNS(SVGNS,"line");l.setAttribute("x1",a[0].toFixed(1));l.setAttribute("y1",a[1].toFixed(1));l.setAttribute("x2",b[0].toFixed(1));l.setAttribute("y2",b[1].toFixed(1));l.setAttribute("stroke",c);l.setAttribute("stroke-width",w);l.setAttribute("stroke-linecap","round");if(op)l.setAttribute("opacity",op);g.appendChild(l);}
+function circ(g,c,r,fill,stroke,w){const e=document.createElementNS(SVGNS,"circle");e.setAttribute("cx",c[0].toFixed(1));e.setAttribute("cy",c[1].toFixed(1));e.setAttribute("r",r);e.setAttribute("fill",fill);if(stroke){e.setAttribute("stroke",stroke);e.setAttribute("stroke-width",w||2);}g.appendChild(e);}
+function dumbbell(g,p){ln(g,[p[0]-7,p[1]],[p[0]+7,p[1]],3,"#ffb547");circ(g,[p[0]-7,p[1]],4,"#ffb547");circ(g,[p[0]+7,p[1]],4,"#ffb547");}
+
+const BODY="#e8ecf3", FAR="#7d8696", EQ="#ffb547", EQ2="#5b6475";
+function drawPose(g,def,P,p){
+  while(g.firstChild) g.removeChild(g.firstChild);
+  const eq=def.eq||{};
+  if(!def.nofloor) ln(g,[6,150],[194,150],2,"#2f3542");
+  (eq.lines||[]).forEach(l=>ln(g,[l[0],l[1]],[l[2],l[3]],6,EQ2));
+  if(eq.step){ln(g,[96,149],[124,149],5,EQ2);}
+  if(P.front){
+    if(eq.cable){ln(g,eq.cable,P.haR,1.5,"#8fa1b8");ln(g,[200-eq.cable[0],eq.cable[1]],P.haL,1.5,"#8fa1b8");}
+    const W=9;
+    ln(g,P.hipL,P.knL,W,BODY);ln(g,P.knL,P.ftL,W-1,BODY);ln(g,P.hipR,P.knR,W,BODY);ln(g,P.knR,P.ftR,W-1,BODY);
+    ln(g,P.ftL,[P.ftL[0]-7,P.ftL[1]],6,BODY);ln(g,P.ftR,[P.ftR[0]+7,P.ftR[1]],6,BODY);
+    const poly=document.createElementNS(SVGNS,"polygon");
+    poly.setAttribute("points",[P.shL,P.shR,P.hipR,P.hipL].map(q=>q.map(v=>v.toFixed(1)).join(",")).join(" "));
+    poly.setAttribute("fill",BODY);poly.setAttribute("stroke",BODY);poly.setAttribute("stroke-width",6);poly.setAttribute("stroke-linejoin","round");g.appendChild(poly);
+    ln(g,P.neck,[100,P.shL[1]],6,BODY);
+    ln(g,P.shL,P.elL,8,BODY);ln(g,P.elL,P.haL,7,BODY);ln(g,P.shR,P.elR,8,BODY);ln(g,P.elR,P.haR,7,BODY);
+    circ(g,P.head,RIG.HEAD+1,BODY);
+    if(eq.db){dumbbell(g,P.haL);dumbbell(g,P.haR);}
+    if(eq.cable){circ(g,P.haR,3.5,EQ);circ(g,P.haL,3.5,EQ);}
+    return;
+  }
+  if(eq.cable) ln(g,eq.cable,P.ha,1.5,"#8fa1b8");
+  if(eq.cableDepth){const c=[P.ha[0]-40,P.ha[1]+26];ln(g,c,P.ha,1.5,"#8fa1b8");circ(g,c,4,EQ2);}
+  if(eq.pullbar) ln(g,[60,P.ha[1]],[140,P.ha[1]],4,EQ2);
+  // дальние конечности
+  ln(g,P.hip,P.kn2,9,FAR);ln(g,P.kn2,P.ft2,8,FAR);ln(g,P.ft2,P.toe2,6,FAR);
+  ln(g,P.sh,P.el2,8,FAR);ln(g,P.el2,P.ha2,7,FAR);
+  if(eq.db && eq.db!=="hand" && eq.db!=="chest") dumbbell(g,P.ha2);
+  // корпус
+  ln(g,P.hip,P.sh,15,BODY);ln(g,P.sh,P.neck,6,BODY);circ(g,P.head,RIG.HEAD+1,BODY);
+  // ближние
+  ln(g,P.hip,P.kn,10,BODY);ln(g,P.kn,P.ft,9,BODY);ln(g,P.ft,P.toe,6,BODY);
+  if(eq.pad) circ(g,add(P.ft,[0,-2]),5,EQ2);
+  if(eq.platform){const v=[P.ft[0]-P.hip[0],P.ft[1]-P.hip[1]],d=Math.hypot(v[0],v[1]),n=[-v[1]/d,v[0]/d];
+    ln(g,add(add(P.ft,[v[0]/d*4,v[1]/d*4]),n,-18),add(add(P.ft,[v[0]/d*4,v[1]/d*4]),n,18),6,EQ);}
+  if(eq.plate) circ(g,add(P.hip,[2,-12]),11,"none",EQ,4);
+  ln(g,P.sh,P.el,9,BODY);ln(g,P.el,P.ha,8,BODY);
+  if(eq.db) dumbbell(g,P.ha);
+  if(eq.handle) ln(g,[P.ha[0]-6,P.ha[1]],[P.ha[0]+6,P.ha[1]],4,EQ);
+}
+
+function poseAt(def,k){
+  const raw=lerpObj(def.f[0],def.f[1],k);
+  return def.front?solveFront(raw):solveSide(raw);
+}
+const ease=x=>x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2;
+const animEls=[];
+function mountAnim(svg,id){
+  const def=ANIM[id]; if(!def) return;
+  const g=document.createElementNS(SVGNS,"g"); svg.appendChild(g);
+  animEls.push({svg,g,def,t0:performance.now()+Math.random()*400});
+  drawPose(g,def,poseAt(def,0));
+}
+function animLoop(now){
+  for(let i=animEls.length-1;i>=0;i--){
+    const a=animEls[i];
+    if(!a.svg.isConnected){animEls.splice(i,1);continue;}
+    const r=a.svg.getBoundingClientRect();
+    if(r.bottom<0||r.top>innerHeight) continue;
+    const dur=(a.def.dur||2.6)*1000, ph=((now-a.t0)%(dur*2+800))/1;
+    // вверх dur, пауза 400, вниз dur, пауза 400
+    let k; if(ph<dur)k=ease(ph/dur);else if(ph<dur+400)k=1;else if(ph<dur*2+400)k=1-ease((ph-dur-400)/dur);else k=0;
+    drawPose(a.g,a.def,poseAt(a.def,k));
+  }
+  requestAnimationFrame(animLoop);
+}
+requestAnimationFrame(animLoop);
+
+/* ======================= ДАННЫЕ ПРОГРАММЫ ======================= */
+const WARMUP = [
+  "5–7 мин лёгкого кардио (дорожка быстрым шагом / велотренажёр)",
+  "Суставная разминка: шея, плечи, локти, таз, колени, голеностоп — по 10 движений",
+  "10 приседаний без веса, 10 отжиманий от скамьи, 10 «кошка-корова»",
+  "Перед первым упражнением — 1–2 разминочных подхода с лёгким весом"
+];
+const COOLDOWN = [
+  "5 мин спокойной ходьбы, восстановить дыхание",
+  "Растяжка: бёдра, ягодицы, грудь, спина, плечи — по 30 сек каждую мышцу"
+];
+
+const EX = {
+  squat:   {n:"Приседания с гантелью у груди (гоблет)", s:4, r:"8–10", tip:"Спина прямая, колени смотрят туда же, куда носки, пятки не отрываются. Опускайся до параллели бедра с полом или чуть ниже, если нет боли."},
+  rdl:     {n:"Румынская тяга с гантелями", s:4, r:"8–10", tip:"Колени чуть согнуты, таз уводи назад, гантели скользят вдоль ног. Спина ровная, не круглая! Опускайся до середины голени."},
+  legpress:{n:"Жим ногами в тренажёре", s:3, r:"10–12", tip:"Поясница прижата к спинке. Не выпрямляй колени до щелчка в верхней точке."},
+  lunge:   {n:"Выпады шагами с гантелями", s:3, r:"10 на ногу", tip:"Шаг широкий, корпус вертикально, колено задней ноги почти касается пола. Переднее колено не заваливается внутрь."},
+  legcurl: {n:"Сгибание ног в тренажёре", s:3, r:"12", tip:"Медленно опускай вес (2–3 сек), не отрывай таз от сиденья."},
+  calf:    {n:"Подъём на носки стоя", s:3, r:"15", tip:"Пауза 1 сек в верхней точке, полная амплитуда."},
+  plank:   {n:"Планка", s:3, r:"30–45 сек", tip:"На прямых руках или на предплечьях. Тело — прямая линия, живот втянут, ягодицы напряжены. Таз не проваливается."},
+  deadbug: {n:"«Мёртвый жук»", s:3, r:"10 на сторону", tip:"Поясница всё время прижата к полу. Медленно опускай противоположные руку и ногу. Безопасное упражнение для пресса без нагрузки на спину."},
+
+  bench:   {n:"Жим гантелей лёжа", s:4, r:"8–10", tip:"Лопатки сведены и прижаты к скамье, локти под углом ~45° к корпусу. Опускай до уровня груди."},
+  incline: {n:"Жим гантелей на наклонной скамье (30°)", s:3, r:"10", tip:"Верх груди. Не бросай гантели вниз, контролируй."},
+  ohp:     {n:"Жим гантелей сидя вверх", s:3, r:"10", tip:"Спина прижата к спинке, не прогибайся в пояснице. Гантели вверх над головой."},
+  fly:     {n:"Сведение рук в кроссовере / «бабочка»", s:3, r:"12", tip:"Локти чуть согнуты и зафиксированы, сводим силой груди."},
+  lateral: {n:"Махи гантелями в стороны", s:3, r:"12–15", tip:"Лёгкий вес! Поднимай до уровня плеч, без раскачки корпусом."},
+  triceps: {n:"Разгибание рук на верхнем блоке (трицепс)", s:3, r:"12", tip:"Локти прижаты к бокам и не двигаются."},
+  kneeraise:{n:"Подъём коленей в висе или лёжа на скамье", s:3, r:"12", tip:"Без рывков. Подкручивай таз к груди. Если тяжело — делай лёжа."},
+  sideplank:{n:"Боковая планка", s:3, r:"30 сек на сторону", tip:"Локоть под плечом, тело в одну линию, таз не опускается."},
+
+  pulldown:{n:"Тяга верхнего блока к груди (или подтягивания)", s:4, r:"8–10", tip:"Грудь вперёд, тяни локтями вниз к бокам. Не заваливайся назад и не тяни за голову."},
+  row:     {n:"Тяга горизонтального блока сидя", s:4, r:"10", tip:"Спина ровная, сводишь лопатки в конце движения. Корпус не раскачивать."},
+  dbrow:   {n:"Тяга гантели одной рукой с упором в скамью", s:3, r:"10 на руку", tip:"Спина параллельно полу, тяни локоть к поясу."},
+  hipthrust:{n:"Ягодичный мост (со штангой / в тренажёре)", s:4, r:"10", tip:"Подбородок к груди, в верхней точке сожми ягодицы на 1 сек, поясницу не перегибай."},
+  facepull:{n:"Тяга каната к лицу (face pull)", s:3, r:"15", tip:"Лёгкий вес, локти высоко. Полезно для осанки и здоровья плеч."},
+  curl:    {n:"Сгибание рук с гантелями (бицепс)", s:3, r:"12", tip:"Локти не уходят вперёд, без раскачки корпусом."},
+  pallof:  {n:"Паллоф-пресс (антиротация на блоке)", s:3, r:"10 на сторону", tip:"Стань боком к блоку, выжимай рукоять от груди вперёд и не давай корпусу повернуться. Отлично для мышц живота."},
+  hyper:   {n:"Гиперэкстензия", s:3, r:"12", tip:"Без резких движений, не переразгибайся вверху — тело в прямую линию."}
+};
+
+const CARDIO = {
+  bike:  "Кардио 20 мин: велотренажёр интервалы — 30 сек быстро / 90 сек спокойно × 8, затем 4 мин спокойно",
+  walk:  "Кардио 25 мин: ходьба по дорожке в наклон 8–12%, скорость 5–6 км/ч (не держаться за поручни)",
+  ellip: "Кардио 20–25 мин: эллипс в ровном темпе (можно говорить, но с трудом)"
+};
+
+const PLAN = {
+  A: {
+    tue: {title:"Вторник — Ноги + пресс", ex:["squat","rdl","legpress","lunge","legcurl","calf","plank","deadbug"], cardio:"bike"},
+    thu: {title:"Четверг — Грудь, плечи, трицепс + пресс", ex:["bench","incline","ohp","fly","lateral","triceps","kneeraise","sideplank"], cardio:"walk"},
+    sat: {title:"Суббота — Спина, бицепс, ягодицы + пресс", ex:["pulldown","row","dbrow","hipthrust","facepull","curl","pallof","hyper"], cardio:"ellip"}
+  },
+  B: {
+    thu: {title:"Четверг — Верх (жимы) + перед бедра", ex:["squat","bench","legpress","incline","ohp","lateral","triceps","calf","plank"], from:["squat","legpress","calf","plank"], cardio:"walk", note:"Махи и трицепс можно делать суперсетом (подряд, без отдыха), чтобы уложиться в 2 часа."},
+    sat: {title:"Суббота — Спина + зад бедра и ягодицы", ex:["rdl","pulldown","lunge","row","hipthrust","legcurl","facepull","curl","deadbug"], from:["rdl","lunge","legcurl","deadbug"], cardio:"bike", note:"Сгибание ног и тягу каната к лицу можно делать суперсетом."}
+  }
+};
+const DAY_NAMES = {tue:"Вт", thu:"Чт", sat:"Сб"};
+
+/* ======================= ХРАНИЛИЩЕ ======================= */
+const KEY = "fitness_tracker_v1";
+let db = {variant:"A", day:null, sessions:{}, last:{}, history:[]};
+try { const s = localStorage.getItem(KEY); if (s) db = Object.assign(db, JSON.parse(s)); } catch(e){}
+function save(){ try { localStorage.setItem(KEY, JSON.stringify(db)); } catch(e){} }
+
+const todayStr = () => new Date().toISOString().slice(0,10);
+document.getElementById("today").textContent = new Date().toLocaleDateString("ru-RU",{weekday:"short",day:"numeric",month:"short"});
+
+function defaultDay(v){
+  const d = new Date().getDay(); // 0 вс, 2 вт, 4 чт, 6 сб
+  const map = {2:"tue",4:"thu",6:"sat"};
+  const k = map[d];
+  if (k && PLAN[v][k]) return k;
+  return Object.keys(PLAN[v])[0];
+}
+if (!db.day || !PLAN[db.variant][db.day]) db.day = defaultDay(db.variant);
+
+function sessKey(){ return todayStr()+"|"+db.variant+"|"+db.day; }
+function sess(){
+  const k = sessKey();
+  if (!db.sessions[k]) db.sessions[k] = {warm:[], cool:[], cardio:false, ex:{}};
+  return db.sessions[k];
+}
+
+/* ======================= ОТРИСОВКА ======================= */
+function renderHeader(){
+  document.querySelectorAll("#variantSeg button").forEach(b=>b.classList.toggle("on", b.dataset.v===db.variant));
+  const ds = document.getElementById("daySeg");
+  ds.innerHTML = "";
+  Object.keys(PLAN[db.variant]).forEach(k=>{
+    const b = document.createElement("button");
+    b.textContent = PLAN[db.variant][k].title.split(" — ")[0];
+    b.className = k===db.day ? "on":"";
+    b.onclick = ()=>{ db.day=k; save(); renderAll(); };
+    ds.appendChild(b);
+  });
+}
+
+function countProgress(){
+  const p = PLAN[db.variant][db.day], s = sess();
+  let total = WARMUP.length + COOLDOWN.length + 1, done = s.warm.filter(Boolean).length + s.cool.filter(Boolean).length + (s.cardio?1:0);
+  p.ex.forEach(id=>{
+    total += EX[id].s;
+    const e = s.ex[id]; if (e) done += e.done.filter(Boolean).length;
+  });
+  return Math.round(done/total*100);
+}
+
+function simpleList(arr, field){
+  const s = sess();
+  return arr.map((t,i)=>`<label class="simple"><input type="checkbox" data-f="${field}" data-i="${i}" ${s[field][i]?"checked":""}><span class="t">${t}</span></label>`).join("");
+}
+
+function renderWorkout(){
+  const p = PLAN[db.variant][db.day], s = sess();
+  const pct = countProgress();
+  let h = `<div class="card"><h2>${p.title}</h2>
+    <div class="muted">≈2 часа: разминка 15 мин · силовая 70–75 мин · кардио 20–25 мин · заминка 10 мин</div>
+    ${db.variant==="B" ? `<div class="muted" style="margin-top:6px">Упражнения с меткой <span class="tag">из Вт</span> перенесены со вторника.</div>`:""}
+    ${p.note ? `<div class="muted" style="margin-top:6px">💡 ${p.note}</div>`:""}
+    <div class="progress"><i style="width:${pct}%"></i></div>
+    <div class="muted" style="margin-top:4px">Выполнено: ${pct}%</div></div>`;
+
+  h += `<div class="block-title">1. Разминка · 10–15 мин</div>` + simpleList(WARMUP,"warm");
+  h += `<div class="block-title">2. Силовая · отдых 60–90 сек</div>`;
+  p.ex.forEach((id,idx)=>{
+    const e = EX[id];
+    const st = s.ex[id] || {w:Array(e.s).fill(""), done:Array(e.s).fill(false)};
+    const allDone = st.done.length && st.done.every(Boolean);
+    const last = db.last[id];
+    const moved = p.from && p.from.includes(id);
+    h += `<div class="ex ${allDone?"done":""}" data-id="${id}">
+      <div class="ex-top">
+        <div class="num">${idx+1}</div>
+        <div style="flex:1">
+          <div class="ex-name">${e.n}${moved?'<span class="tag">из Вт</span>':""}</div>
+          <div class="ex-meta">${e.s} подхода × ${e.r}</div>
+        </div>
+      </div>
+      <div class="anim"><svg viewBox="0 -12 200 172" data-anim="${id}"></svg>
+        <div class="side">${e.tip}<br><a href="https://www.youtube.com/results?search_query=${encodeURIComponent(e.n.replace(/\(.*?\)/g,"")+" техника выполнения")}" target="_blank" rel="noopener">▶ Видео техники</a></div></div>
+      <div class="sets">`;
+    for (let i=0;i<e.s;i++){
+      h += `<div class="set">
+        <input inputmode="decimal" placeholder="кг" value="${st.w[i]||""}" data-w="${id}" data-i="${i}">
+        <button class="${st.done[i]?"ok":""}" data-d="${id}" data-i="${i}">${st.done[i]?"✓":"Подход "+(i+1)}</button>
+      </div>`;
+    }
+    h += `</div>${last?`<div class="prev">Прошлый раз (${last.date}): ${last.w.filter(x=>x!=="").join(" / ")||"—"} кг</div>`:""}</div>`;
+  });
+
+  h += `<div class="block-title">3. Кардио</div>
+    <label class="simple"><input type="checkbox" id="cardioChk" ${s.cardio?"checked":""}><span class="t">${CARDIO[p.cardio]}</span></label>`;
+  h += `<div class="block-title">4. Заминка · 10 мин</div>` + simpleList(COOLDOWN,"cool");
+  h += `<div class="row" style="margin-top:14px"><button class="btn main" id="finish" style="flex:1">Завершить тренировку</button></div>`;
+
+  if (db.variant==="B"){
+    h += `<div class="card" style="margin-top:14px"><b>Во вторник, если не попал в зал:</b>
+      <div class="muted">Не пропускай движение полностью: 8–10 тыс. шагов или 30–40 мин быстрой ходьбы. Это помогает сжигать жир и не мешает восстановлению.</div></div>`;
+  }
+  document.getElementById("page-workout").innerHTML = h;
+  document.querySelectorAll("svg[data-anim]").forEach(sv=>mountAnim(sv, sv.dataset.anim));
+}
+
+function renderRules(){
+  document.getElementById("page-rules").innerHTML = `
+  <div class="card"><h2>🎯 Как убрать живот</h2>
+    <ul class="rules">
+      <li><b>Жир с живота не сжигается упражнениями на пресс.</b> Он уходит со всего тела, когда калорий тратится больше, чем съедается. Пресс укрепляет мышцы под жиром.</li>
+      <li>Ешь немного меньше, чем тратишь (лёгкий дефицит). Резко урезать еду не нужно: так теряются мышцы.</li>
+      <li>Белок в каждом приёме пищи: мясо, курица, рыба, яйца, творог, бобовые. Ориентир — около 1,6–2 г белка на 1 кг веса в день.</li>
+      <li>Меньше сладкого, мучного, сладких напитков и алкоголя. Больше овощей.</li>
+      <li>Сон 7–9 часов. Недосып мешает и похудению, и росту мышц.</li>
+      <li>Вода 1,5–2,5 л в день, больше в дни тренировок.</li>
+      <li>Шаги: 8–10 тыс. в день, особенно в дни без зала.</li>
+    </ul></div>
+  <div class="card"><h2>📈 Как набирать мышцы</h2>
+    <ul class="rules">
+      <li><b>Прогрессия:</b> когда во всех подходах сделал верхнюю границу повторов (например, 10 из «8–10»), добавь 1–2,5 кг в следующий раз.</li>
+      <li>Последние 1–2 повтора должны даваться тяжело, но с правильной техникой. До отказа не работать.</li>
+      <li>Записывай веса: трекер покажет, что ты делал в прошлый раз.</li>
+      <li>Первые 2 недели бери веса легче, чтобы освоить технику.</li>
+    </ul></div>
+  <div class="card"><h2>🛡️ Безопасность</h2>
+    <ul class="rules">
+      <li>Всегда разминайся. Без разминки к рабочим весам не подходи.</li>
+      <li>Острая боль в суставе или спине — сразу прекращай упражнение. Мышечное жжение — это нормально.</li>
+      <li>Спина в приседе, тяге и выпадах всегда ровная. Если не уверен в технике, попроси тренера в зале показать.</li>
+      <li>Если есть проблемы с давлением, сердцем, спиной или суставами — перед началом проконсультируйся с врачом.</li>
+      <li>Между тренировками минимум один день отдыха — мышцы растут во время восстановления.</li>
+    </ul></div>
+  <div class="card"><h2>📏 Как следить за результатом</h2>
+    <ul class="rules">
+      <li>Раз в неделю утром натощак: вес и обхват талии на уровне пупка.</li>
+      <li>Фото раз в 2–4 недели. Вес может стоять, если жир уходит, а мышцы растут, — смотри на талию.</li>
+      <li>Нормальный темп похудения — 0,5–1 кг в неделю.</li>
+    </ul>
+    <div class="row"><input id="waist" inputmode="decimal" placeholder="Талия, см" style="flex:1;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px"><input id="weight" inputmode="decimal" placeholder="Вес, кг" style="flex:1;background:var(--card2);border:1px solid var(--line);color:var(--text);border-radius:10px;padding:9px"><button class="btn main" id="saveBody">Сохранить</button></div>
+  </div>`;
+}
+
+function renderHistory(){
+  const body = (db.body||[]).slice().reverse();
+  const hist = db.history.slice().reverse();
+  let h = `<div class="card"><h2>📏 Замеры</h2>`;
+  h += body.length ? body.map(b=>`<div class="hist-item">${b.date}: талия ${b.waist||"—"} см · вес ${b.weight||"—"} кг</div>`).join("") : `<div class="muted">Пока нет замеров. Добавь во вкладке «Правила».</div>`;
+  h += `</div><div class="card"><h2>🏋️ Тренировки</h2>`;
+  h += hist.length ? hist.map(x=>`<div class="hist-item"><b>${x.date}</b> · Вариант ${x.variant} · ${x.title}<div class="muted">Выполнено ${x.pct}%</div></div>`).join("") : `<div class="muted">Пока пусто. Нажми «Завершить тренировку» после занятия.</div>`;
+  h += `</div><div class="row"><button class="btn" id="exportBtn">Скопировать данные</button><button class="btn" id="resetBtn" style="color:var(--danger)">Очистить всё</button></div>`;
+  document.getElementById("page-history").innerHTML = h;
+}
+
+let page = "workout";
+function renderAll(){
+  renderHeader();
+  document.querySelectorAll("#pageSeg button").forEach(b=>b.classList.toggle("on", b.dataset.p===page));
+  ["workout","rules","history"].forEach(p=>document.getElementById("page-"+p).classList.toggle("hidden", p!==page));
+  if (page==="workout") renderWorkout();
+  if (page==="rules") renderRules();
+  if (page==="history") renderHistory();
+  document.getElementById("daySeg").parentElement.classList.toggle("hidden", page!=="workout");
+  document.getElementById("timerBar").classList.toggle("hidden", page!=="workout");
+}
+
+/* ======================= СОБЫТИЯ ======================= */
+document.getElementById("variantSeg").onclick = e=>{
+  const v = e.target.dataset.v; if(!v) return;
+  db.variant = v; db.day = defaultDay(v); save(); renderAll();
+};
+document.getElementById("pageSeg").onclick = e=>{
+  const bt=e.target.closest("button"); const p = bt&&bt.dataset.p; if(!p) return; page = p; renderAll(); window.scrollTo(0,0);
+};
+
+function exState(id){
+  const s = sess(), e = EX[id];
+  if (!s.ex[id]) s.ex[id] = {w:Array(e.s).fill(""), done:Array(e.s).fill(false)};
+  return s.ex[id];
+}
+
+document.querySelector("main").addEventListener("click", e=>{
+  const t = e.target;
+  if (t.dataset.tip){ t.closest(".ex").classList.toggle("open"); return; }
+  if (t.dataset.d){
+    const st = exState(t.dataset.d), i = +t.dataset.i;
+    st.done[i] = !st.done[i]; save(); renderWorkout();
+    if (st.done[i]) startTimer(90);
+    return;
+  }
+  if (t.id==="finish"){
+    const p = PLAN[db.variant][db.day], s = sess();
+    Object.keys(s.ex).forEach(id=>{ if (s.ex[id].w.some(x=>x!=="")) db.last[id] = {date:todayStr(), w:s.ex[id].w.slice()}; });
+    db.history = db.history.filter(x=>!(x.date===todayStr() && x.variant===db.variant && x.day===db.day));
+    db.history.push({date:todayStr(), variant:db.variant, day:db.day, title:p.title, pct:countProgress()});
+    save(); alertBox("Тренировка сохранена 💪"); renderWorkout(); return;
+  }
+  if (t.id==="saveBody"){
+    const w = document.getElementById("waist").value, kg = document.getElementById("weight").value;
+    if (!w && !kg) return;
+    db.body = db.body||[]; db.body.push({date:todayStr(), waist:w, weight:kg}); save();
+    alertBox("Замер сохранён"); document.getElementById("waist").value=""; document.getElementById("weight").value=""; return;
+  }
+  if (t.id==="exportBtn"){
+    const txt = JSON.stringify(db);
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>alertBox("Скопировано"), ()=>{});
+    return;
+  }
+  if (t.id==="resetBtn"){
+    if (t.dataset.confirm){ db = {variant:"A", day:defaultDay("A"), sessions:{}, last:{}, history:[]}; save(); renderAll(); }
+    else { t.dataset.confirm="1"; t.textContent="Точно? Нажми ещё раз"; }
+  }
+});
+document.querySelector("main").addEventListener("change", e=>{
+  const t = e.target, s = sess();
+  if (t.dataset.f){ s[t.dataset.f][+t.dataset.i] = t.checked; save(); updateProgress(); }
+  if (t.id==="cardioChk"){ s.cardio = t.checked; save(); updateProgress(); }
+});
+document.querySelector("main").addEventListener("input", e=>{
+  const t = e.target;
+  if (t.dataset.w){ exState(t.dataset.w).w[+t.dataset.i] = t.value.replace(",","."); save(); }
+});
+function updateProgress(){
+  const pct = countProgress(), bar = document.querySelector(".progress i");
+  if (bar){ bar.style.width = pct+"%"; bar.parentElement.nextElementSibling.textContent = "Выполнено: "+pct+"%"; }
+}
+
+let toastT;
+function alertBox(msg){
+  let el = document.getElementById("toast");
+  if (!el){ el = document.createElement("div"); el.id="toast"; el.style.cssText="position:fixed;left:50%;top:20px;transform:translateX(-50%);background:var(--accent);color:#06281a;padding:10px 16px;border-radius:12px;font-weight:700;z-index:50"; document.body.appendChild(el); }
+  el.textContent = msg; el.style.display="block"; clearTimeout(toastT); toastT = setTimeout(()=>el.style.display="none", 1800);
+}
+
+/* ======================= ТАЙМЕР ОТДЫХА ======================= */
+let timerEnd = 0, timerInt = null;
+const clock = document.getElementById("clock");
+function fmt(sec){ return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0"); }
+function startTimer(sec){
+  timerEnd = Date.now() + sec*1000;
+  clearInterval(timerInt);
+  clock.className = "clock run";
+  document.getElementById("timerLabel").textContent = "Отдыхай…";
+  tick(); timerInt = setInterval(tick, 250);
+}
+function tick(){
+  const left = Math.max(0, Math.ceil((timerEnd - Date.now())/1000));
+  clock.textContent = fmt(left);
+  if (left<=0){
+    clearInterval(timerInt); clock.className="clock end";
+    document.getElementById("timerLabel").textContent = "Следующий подход!";
+    try { navigator.vibrate && navigator.vibrate([200,100,200]); } catch(e){}
+    beep();
+  }
+}
+function beep(){
+  try{
+    const ctx = new (window.AudioContext||window.webkitAudioContext)();
+    const o = ctx.createOscillator(), g = ctx.createGain();
+    o.connect(g); g.connect(ctx.destination); o.frequency.value = 880; g.gain.value = .15;
+    o.start(); setTimeout(()=>{o.stop(); ctx.close();}, 350);
+  }catch(e){}
+}
+document.querySelectorAll(".timer [data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
+document.getElementById("timerStop").onclick = ()=>{ clearInterval(timerInt); clock.className="clock"; clock.textContent="1:30"; document.getElementById("timerLabel").textContent="Отдых между подходами"; };
+
+renderAll();
+</script>
+</body>
+</html>

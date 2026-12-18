@@ -942,6 +942,49 @@ document.querySelector("main").addEventListener("click",ev=>{
 const _rw2=renderWorkout;
 renderWorkout=function(){_rw2();const c=document.querySelector("#page-workout .card");if(c){const d=document.createElement("div");d.innerHTML=`<button class="btn" id="watchStart" style="width:100%;margin-top:10px;background:#10324f;color:#7cc0ff">⌚ Начать на часах — присылать подходы по очереди</button>`;c.appendChild(d.firstChild);}};
 
+/* ======================= ТОЧНЫЕ ВИДЕО + ФОНОВЫЙ ОТДЫХ (v6) ======================= */
+const VID={smithsquat:"smith-machine-squat",legpress:"machine-leg-press",legext:"machine-leg-extension",legcurl:"machine-hamstring-curl",calfmachine:"machine-seated-calf-raises",abcrunch:"machine-crunch",plank:"forearm-plank",chestpress:"machine-chest-press",inclinepress:"machine-plate-loaded-incline-chest-press",pecdeck:"machine-pec-fly",shoulderpress:"machine-overhand-overhead-press",lateralm:"machine-standing-lateral-raise",triceps:"cable-bar-pushdown",dips:"machine-assisted-parallel-bar-dips",pulldown:"machine-pulldown",row:"machine-seated-cable-row",hammerrow:"machine-plate-loaded-row",pullup:"machine-assisted-pull-up",facepull:"machine-face-pulls",cablecurl:"cable-bar-curl",hyper:"machine-45-degree-back-extension",kickback:"cable-standing-glute-kickback"};
+const VID_N={"Гакк-приседания в тренажёре":"machine-hack-squat","Сгибание ног сидя в тренажёре":"machine-seated-leg-curl","Подъём на носки в тренажёре для жима ногами":"machine-horizontal-leg-press-calf-raise","Жим лёжа в тренажёре Смита":"smith-machine-bench-press","Жим в Смите на наклонной скамье (30°)":"smith-machine-incline-bench-press","Жим гантелей на наклонной скамье":"dumbbell-incline-bench-press","Сведение рук в кроссовере":"cable-pec-fly","Жим в Смите сидя":"smith-machine-seated-overhead-press","Жим гантелей сидя":"dumbbell-seated-overhead-press","Отведение руки на нижнем блоке":"cable-low-single-arm-lateral-raise","Махи гантелями в стороны":"dumbbell-lateral-raise","Разгибание рук с канатом на блоке":"cable-rope-pushdown","Тяга верхнего блока узким хватом":"neutral-pulldown","Тяга Т-грифа с упором грудью":"machine-chest-supported-t-bar-row","Пуловер на верхнем блоке":"cable-rope-pullover","Обратные разведения в «Бабочке»":"machine-reverse-fly","Сгибание рук с гантелями":"dumbbell-curl","Обратная гиперэкстензия":"machine-reverse-hyperextension","Скручивания лёжа на полу":"crunches"};
+function vidLinks(C){
+  const slug=(C.anim&&VID[C.anim])||VID_N[C.e.n];
+  const yt="https://www.youtube.com/results?search_query="+encodeURIComponent(C.e.n.replace(/\(.*?\)|«|»/g,"")+" техника выполнения тренажерный зал");
+  return slug?`<a href="https://musclewiki.com/ru-ru/exercise/${slug}" target="_blank" rel="noopener">▶ Видео техники (точное)</a> · <a href="${yt}" target="_blank" rel="noopener" style="opacity:.7">YouTube</a>`
+             :`<a href="${yt}" target="_blank" rel="noopener">▶ Видео техники (YouTube)</a>`;
+}
+const _rw6=renderWorkout;
+renderWorkout=function(){_rw6();const s=sess();
+  document.querySelectorAll("#page-workout .ex[data-id]").forEach(el=>{const a=el.querySelector('a[href*="youtube.com"]');if(!a)return;
+    const sp=document.createElement("span");sp.innerHTML=vidLinks(curEx(el.dataset.id,s));a.replaceWith(sp);});};
+/* --- фоновый отдых: таймер и следующая карточка идут в sw.js, даже если экран погас --- */
+function allLeft(){const p=PLAN[db.variant][db.day],s=sess(),L=[];
+  p.ex.forEach((id,n)=>{const base=EX[id],st=s.ex[id]||{done:[]};for(let i=0;i<base.s;i++)if(!st.done[i])L.push({id,i,n,total:base.s,count:p.ex.length});});return L;}
+function setNote(ns,prefix){const s=sess(),C=curEx(ns.id,s),e=C.e,last=db.last[ns.id],w=last&&last.w[ns.i],first=ns.i===0;
+  const title=(prefix||"")+(first?`Упражнение ${ns.n+1}/${ns.count}: `:`Подход ${ns.i+1}/${ns.total}: `)+e.n;
+  let body=`${ns.i+1}-й подход из ${ns.total} × ${e.r}`+(w?` · прошлый раз ${w} кг`:"");
+  if(first)body+=(e.m&&e.m.length?`\n🔴 ${e.m.map(x=>MUSCLE_NAMES[x]).join(", ")}`:"")+`\n💡 ${e.tip}`;
+  return {title,anim:C.anim,opt:{body,tag:"rest",renotify:true,vibrate:[300,120,300,120,300],icon:"icon-192.png",badge:"icon-192.png",requireInteraction:true,
+    data:{id:ns.id,i:ns.i,day:db.day,variant:db.variant,rest:restFor(ns.id)},actions:[{action:"done",title:"✓ Сделал"},{action:"open",title:"Открыть"}]}};}
+function finNote(){const p=PLAN[db.variant][db.day];return {title:"🎉 Силовая закончена!",opt:{body:"Дальше: "+CARDIO[p.cardio],tag:"rest",renotify:true,vibrate:[300,120,300,120,300],icon:"icon-192.png"}};}
+async function buildQueue(prefix,skip){const L=allLeft().slice(skip||0);if(!L.length)return null;
+  const head=setNote(L[0],prefix),im=await frameURL(head.anim);if(im)head.opt.image=im;
+  head.opt.data.q=L.slice(1).map(ns=>{const x=setNote(ns,"⏱ Отдых окончен · ");return {title:x.title,opt:x.opt};});
+  head.opt.data.fin=finNote();return head;}
+async function sendNext(prefix){if(!notifyOn)return;const h=await buildQueue(prefix);
+  if(!h){const f=finNote();await showWatch(f.title,f.opt);return;} await showWatch(h.title,h.opt);}
+let swRestUntil=0;
+function startTimerBase(sec){timerEnd=Date.now()+sec*1000;clearInterval(timerInt);clearTimeout(endT);clock.className="clock run";
+  document.getElementById("timerLabel").textContent="Отдыхай…";tick();timerInt=setInterval(tick,250);endT=setTimeout(tick,sec*1000+50);}
+function startTimer(sec){startTimerBase(sec);
+  if(!notifyOn||!navigator.serviceWorker||!navigator.serviceWorker.controller)return;
+  const end=timerEnd;buildQueue("⏱ Отдых окончен · ").then(h=>{if(timerEnd!==end)return;
+    const n=h||finNote();navigator.serviceWorker.controller.postMessage({act:"schedule",sec:Math.max(1,Math.round((end-Date.now())/1000)),n});swRestUntil=end+15000;}).catch(()=>{});}
+function restNotify(){if(Date.now()<swRestUntil){swRestUntil=0;return;}return sendNext("⏱ Отдых окончен · ");}
+async function applyPendingDone(){try{const c=await caches.open("fit-state"),r=await c.match("/pending-done");if(!r)return;const L=await r.json();await c.delete("/pending-done");
+  let ch=false;L.forEach(d=>{if(d.day===db.day&&d.variant===db.variant){const st=exState(d.id);if(!st.done[d.i]){st.done[d.i]=true;ch=true;}}});if(ch){save();if(page==="workout")renderWorkout();}}catch(e){}}
+if(navigator.serviceWorker){navigator.serviceWorker.addEventListener("message",ev=>{const m=ev.data||{};
+  if(m.act==="done2"&&m.data){applyPendingDone();if(m.data.day===db.day&&m.data.variant===db.variant){markDone(m.data.id,m.data.i);if(m.data.q&&m.data.q.length){startTimerBase(m.data.rest||90);swRestUntil=timerEnd+15000;}}}});
+  addEventListener("load",applyPendingDone);document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyPendingDone();});}
+document.getElementById("timerStop").addEventListener("click",()=>{swRestUntil=0;timerEnd=0;try{navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage({act:"cancel"});}catch(e){}});
 /* ======================= ПОНЯТНАЯ АНИМАЦИЯ (призрак, стрелка, фазы) ======================= */
 function endPoses(def){
   if(!def._p){def._p=[poseAt(def,0),poseAt(def,1)];}

@@ -942,6 +942,76 @@ document.querySelector("main").addEventListener("click",ev=>{
 const _rw2=renderWorkout;
 renderWorkout=function(){_rw2();const c=document.querySelector("#page-workout .card");if(c){const d=document.createElement("div");d.innerHTML=`<button class="btn" id="watchStart" style="width:100%;margin-top:10px;background:#10324f;color:#7cc0ff">⌚ Начать на часах — присылать подходы по очереди</button>`;c.appendChild(d.firstChild);}};
 
+/* ======================= ПОНЯТНАЯ АНИМАЦИЯ (призрак, стрелка, фазы) ======================= */
+function endPoses(def){
+  if(!def._p){def._p=[poseAt(def,0),poseAt(def,1)];}
+  return def._p;
+}
+function moverKeys(def){
+  if(def._mk)return def._mk;
+  const [a,b]=endPoses(def);
+  const keys=def.front?["haR","ftR"]:["ha","ft","hip","sh","kn"];
+  const d=keys.map(k=>[k,Math.hypot(b[k][0]-a[k][0],b[k][1]-a[k][1])]).sort((x,y)=>y[1]-x[1]);
+  def._mk=d.filter(x=>x[1]>8).slice(0,1).map(x=>x[0]);
+  if(def.front&&def._mk.length)def._mk.push(def._mk[0]==="haR"?"haL":"ftL");
+  return def._mk;
+}
+function arrow(g,A,B,ctrl){
+  const col="#ffd23f";
+  const mid=[(A[0]+B[0])/2,(A[1]+B[1])/2],v=[B[0]-A[0],B[1]-A[1]],L=Math.hypot(v[0],v[1])||1,n=[-v[1]/L,v[0]/L];
+  const c=ctrl||[mid[0]+n[0]*L*0.18,mid[1]+n[1]*L*0.18];
+  el("path",{d:`M${f1(A[0])},${f1(A[1])} Q${f1(c[0])},${f1(c[1])} ${f1(B[0])},${f1(B[1])}`,fill:"none",stroke:col,"stroke-width":2.2,"stroke-dasharray":"4 3","stroke-linecap":"round",opacity:.95},g);
+  const t=[B[0]-c[0],B[1]-c[1]],tl=Math.hypot(t[0],t[1])||1,u=[t[0]/tl,t[1]/tl],p=[-u[1],u[0]];
+  poly(g,[B,add(add(B,u,-7),p,4),add(add(B,u,-7),p,-4)],col);
+}
+function phaseLabel(g,txt,col){
+  const w=txt.length*5.2+12;
+  el("rect",{x:4,y:-9,width:f1(w),height:14,rx:7,fill:"#000",opacity:.55},g);
+  const t=el("text",{x:10,y:1.6,fill:col,"font-size":"9","font-weight":"700","font-family":"-apple-system,Segoe UI,Roboto,Arial,sans-serif"},g);t.textContent=txt;
+}
+function drawScene(g,def,P,k,dir){
+  while(g.firstChild)g.removeChild(g.firstChild);
+  if(!def.nofloor){line(g,[0,150.5],[200,150.5],1.5,"#323946");}
+  const sx=P.front?100:((P.ft[0]+P.hip[0])/2);
+  el("ellipse",{cx:f1(sx),cy:151,rx:34,ry:3,fill:"#000",opacity:.28},g);
+  drawEq(g,def.eq,P,k,0);
+  // призрак конечной позы (куда двигаться)
+  const [P0,P1]=endPoses(def);
+  const target=(dir===-1)?P0:P1;
+  const gh=el("g",{opacity:.22},g);
+  const plain={m:[],eq:def.eq};
+  if(target.front)drawFront(gh,target,plain,0);else{drawSide(gh,target,plain,0);drawArm(gh,target,plain,0);}
+  // основная фигура
+  if(P.front){drawFront(g,P,def,k);}
+  else{drawSide(g,P,def,k);drawEq(g,def.eq,P,k,2);drawArm(g,P,def,k);}
+  drawEq(g,def.eq,P,k,1);
+  // стрелка движения
+  const from=(dir===-1)?P1:P0, to=(dir===-1)?P0:P1;
+  moverKeys(def).forEach(key=>{const A=from[key],B=to[key];if(A&&B)arrow(g,A,B);});
+  // фаза
+  if(dir===1)phaseLabel(g,"Усилие ▲","#ffd23f");
+  else if(dir===-1)phaseLabel(g,"Медленно назад ▼","#7cc0ff");
+  else if(dir===2)phaseLabel(g,"Финиш · пауза","#3ddc97");
+  else phaseLabel(g,k>0.5?"Финиш":"Старт","#ffffff");
+}
+function animLoop(now){
+  for(let i=animEls.length-1;i>=0;i--){
+    const a=animEls[i];
+    if(!a.svg.isConnected){animEls.splice(i,1);continue;}
+    const r=a.svg.getBoundingClientRect();
+    if(r.bottom<0||r.top>innerHeight)continue;
+    const dur=(a.def.dur||3)*1000,hold=700,cyc=dur*2+hold*2,ph=(now-a.t0)%cyc;
+    let k,dir;
+    if(ph<hold){k=0;dir=0;}
+    else if(ph<hold+dur){k=ease((ph-hold)/dur);dir=1;}
+    else if(ph<hold*2+dur){k=1;dir=2;}
+    else{k=1-ease((ph-hold*2-dur)/dur);dir=-1;}
+    if(reduceMotion){k=1;dir=2;}
+    drawScene(a.g,a.def,poseAt(a.def,k),k,dir);
+  }
+  requestAnimationFrame(animLoop);
+}
+
 /* ======================= ЗАМЕРЫ ТЕЛА ======================= */
 const MEAS=[
  {k:"weight",n:"Вес",u:"кг",down:1,tip:"Утром натощак, после туалета, в одном белье. На одних и тех же весах."},

@@ -731,7 +731,7 @@ document.querySelector("main").addEventListener("click", e=>{
   if (t.dataset.d){
     const st = exState(t.dataset.d), i = +t.dataset.i;
     st.done[i] = !st.done[i]; save(); renderWorkout();
-    if (st.done[i]) startTimer(90);
+    if (st.done[i]) startTimer(restFor());
     return;
   }
   if (t.id==="finish"){
@@ -920,7 +920,7 @@ async function sendNext(prefix){
   await showWatch(title,opt);
 }
 function restNotify(){return sendNext("⏱ Отдых окончен · ");}
-function restFor(id){const p=PLAN[db.variant][db.day];return p.ex.indexOf(id)<2?150:90;}
+function restFor(id){let v=90;try{v=+localStorage.getItem("fit_rest")||90;}catch(e){}return v;} const _rwR=renderWorkout;renderWorkout=function(){_rwR();const c=document.querySelector("#page-workout .card");if(!c)return;const r=restFor(),d=document.createElement("div");d.className="seg";d.style.marginTop="10px";d.innerHTML=`<span class="muted" style="align-self:center;padding:0 6px;white-space:nowrap">⏱ Отдых:</span>`+[60,90,120].map(s=>`<button data-rest="${s}" class="${s===r?"on":""}">${s} сек</button>`).join("");c.appendChild(d);}; document.querySelector("main").addEventListener("click",e=>{const t=e.target.closest("[data-rest]");if(!t)return;try{localStorage.setItem("fit_rest",t.dataset.rest);}catch(x){}renderWorkout();alertBox("Отдых между подходами: "+t.dataset.rest+" сек");});
 function markDone(id,i){
   const st=exState(id);if(st.done[i])return false;
   st.done[i]=true;save();if(page==="workout")renderWorkout();return true;

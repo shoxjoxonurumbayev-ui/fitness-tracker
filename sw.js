@@ -1,4 +1,4 @@
-const CACHE = "fitness-v6";
+const CACHE = "fitness-v7";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "fit-state").map(k => caches.delete(k))))); self.clients.claim(); });
@@ -19,8 +19,10 @@ async function chain(d){
   await self.registration.showNotification("⏱ Отдых " + rest + " сек", {body:"Дальше: " + q[0].title.replace("⏱ Отдых окончен · ",""), tag:"rest", silent:true, icon:"icon-192.png"});
   await sleep(rest * 1000);
   if (my !== schedId) return;
-  const n = q[0], data = Object.assign({}, n.opt.data, {q:q.slice(1), fin:d.fin});
-  await self.registration.showNotification(n.title, Object.assign({}, n.opt, {data}));
+  const n = q[0], data = Object.assign({}, n.opt.data, {q:q.slice(1), fin:d.fin}), opt = Object.assign({}, n.opt, {data});
+  try{ if (n.anim){ const r = await (await caches.open("fit-state")).match("/frame/" + n.anim);
+    if (r){ const u = new Uint8Array(await r.arrayBuffer()); let s = ""; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode.apply(null, u.subarray(i, i + 8192)); opt.image = "data:image/png;base64," + btoa(s); } } }catch(e){}
+  await self.registration.showNotification(n.title, opt);
 }
 self.addEventListener("notificationclick", e => {
   const act = e.action || "open", data = e.notification.data || null;

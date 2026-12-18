@@ -881,6 +881,67 @@ function tick(){
   document.addEventListener("visibilitychange",()=>{if(timerEnd)tick();});
 })();
 
+/* ======================= ПОДСКАЗКИ НА ЧАСЫ ======================= */
+function nextSet(){
+  const p=PLAN[db.variant][db.day],s=sess();
+  for(let n=0;n<p.ex.length;n++){const id=p.ex[n],base=EX[id],st=s.ex[id]||{done:[]};
+    for(let i=0;i<base.s;i++) if(!st.done[i]) return {id,i,n,total:base.s,count:p.ex.length};}
+  return null;
+}
+async function frameURL(animId){
+  try{
+    if(!animId||!ANIM[animId])return null;
+    const sv=document.createElementNS(SVGNS,"svg");sv.setAttribute("xmlns",SVGNS);sv.setAttribute("viewBox","0 -12 200 172");sv.setAttribute("width","400");sv.setAttribute("height","344");
+    const bg=document.createElementNS(SVGNS,"rect");bg.setAttribute("x","0");bg.setAttribute("y","-12");bg.setAttribute("width","200");bg.setAttribute("height","172");bg.setAttribute("fill","#1d222b");sv.appendChild(bg);
+    const g=document.createElementNS(SVGNS,"g");sv.appendChild(g);
+    const def=ANIM[animId];drawScene(g,def,poseAt(def,1),1);
+    const url=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(sv)],{type:"image/svg+xml"}));
+    const img=await new Promise((ok,no)=>{const im=new Image();im.onload=()=>ok(im);im.onerror=no;im.src=url;});
+    const cv=document.createElement("canvas");cv.width=400;cv.height=344;cv.getContext("2d").drawImage(img,0,0);URL.revokeObjectURL(url);
+    return cv.toDataURL("image/png");
+  }catch(e){return null;}
+}
+async function showWatch(title,opt){
+  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification(title,opt);return;}}catch(e){}
+  try{const o={...opt};delete o.actions;new Notification(title,o);}catch(e){}
+}
+async function sendNext(prefix){
+  if(!notifyOn)return;
+  const p=PLAN[db.variant][db.day],s=sess(),ns=nextSet();
+  if(!ns){await showWatch("🎉 Силовая закончена!",{body:"Дальше: "+CARDIO[p.cardio],tag:"rest",renotify:true,vibrate:[300,120,300,120,300],icon:"icon-192.png"});return;}
+  const C=curEx(ns.id,s),e=C.e,last=db.last[ns.id],w=last&&last.w[ns.i];
+  const first=ns.i===0;
+  const title=(prefix||"")+(first?`Упражнение ${ns.n+1}/${ns.count}: `:`Подход ${ns.i+1}/${ns.total}: `)+e.n;
+  let body=`${ns.i+1}-й подход из ${ns.total} × ${e.r}`+(w?` · прошлый раз ${w} кг`:"");
+  if(first){body+=(e.m&&e.m.length?`\n🔴 ${e.m.map(x=>MUSCLE_NAMES[x]).join(", ")}`:"")+`\n💡 ${e.tip}`;}
+  const opt={body,tag:"rest",renotify:true,vibrate:[300,120,300,120,300],icon:"icon-192.png",badge:"icon-192.png",requireInteraction:true,
+    data:{id:ns.id,i:ns.i,day:db.day,variant:db.variant},actions:[{action:"done",title:"✓ Сделал"},{action:"open",title:"Открыть"}]};
+  const im=await frameURL(C.anim);if(im)opt.image=im;
+  await showWatch(title,opt);
+}
+function restNotify(){return sendNext("⏱ Отдых окончен · ");}
+function restFor(id){const p=PLAN[db.variant][db.day];return p.ex.indexOf(id)<2?150:90;}
+function markDone(id,i){
+  const st=exState(id);if(st.done[i])return false;
+  st.done[i]=true;save();if(page==="workout")renderWorkout();return true;
+}
+if(navigator.serviceWorker){
+  navigator.serviceWorker.addEventListener("message",ev=>{
+    const m=ev.data||{};
+    if(m.act==="done"&&m.data){
+      if(m.data.day!==db.day||m.data.variant!==db.variant)return;
+      markDone(m.data.id,m.data.i);
+      if(nextSet()) startTimer(restFor(m.data.id)); else sendNext();
+    }
+  });
+}
+document.querySelector("main").addEventListener("click",ev=>{
+  const t=ev.target.closest("button");
+  if(t&&t.id==="watchStart"){ if(!notifyOn){alertBox("Сначала включи 🔔 внизу, в панели таймера");return;} sendNext("▶ Старт · ");alertBox("Отправлено на часы ⌚"); }
+});
+const _rw2=renderWorkout;
+renderWorkout=function(){_rw2();const c=document.querySelector("#page-workout .card");if(c){const d=document.createElement("div");d.innerHTML=`<button class="btn" id="watchStart" style="width:100%;margin-top:10px;background:#10324f;color:#7cc0ff">⌚ Начать на часах — присылать подходы по очереди</button>`;c.appendChild(d.firstChild);}};
+
 /* ======================= ЗАМЕРЫ ТЕЛА ======================= */
 const MEAS=[
  {k:"weight",n:"Вес",u:"кг",down:1,tip:"Утром натощак, после туалета, в одном белье. На одних и тех же весах."},

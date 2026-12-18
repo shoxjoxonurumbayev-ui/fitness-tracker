@@ -1128,8 +1128,9 @@ function renderHistory(){
     <details style="margin-top:10px"><summary>Все записи (${body.length})</summary>
     ${body.length?body.map((b,i)=>`<div class="hist-item">${esc(b.date)}: ${MEAS.filter(M=>b[M.k]!==undefined&&b[M.k]!=="").map(M=>`${M.n.split(" ")[0].toLowerCase()} ${esc(b[M.k])}`).join(" · ")||"—"} <button class="btn small" data-delbody="${body.length-1-i}" style="float:right;padding:2px 8px">✕</button></div>`).join(""):`<div class="muted">Пока нет замеров.</div>`}
     </details></div>`;
+  h+='<div class="card" id="hcCard"></div>';
   h+=`<div class="card"><h2>🏋️ Тренировки</h2>`;
-  h+=hist.length?hist.map(x=>`<div class="hist-item"><b>${esc(x.date)}</b> · Вариант ${esc(x.variant)} · ${esc(x.title)}<div class="muted">Выполнено ${esc(x.pct)}%</div></div>`).join(""):`<div class="muted">Пока пусто. Нажми «Завершить тренировку» после занятия.</div>`;
+  h+=window.hcHistory?hcHistory(hist):hist.length?hist.map(x=>`<div class="hist-item"><b>${esc(x.date)}</b> · Вариант ${esc(x.variant)} · ${esc(x.title)}<div class="muted">Выполнено ${esc(x.pct)}%</div></div>`).join(""):`<div class="muted">Пока пусто. Нажми «Завершить тренировку» после занятия.</div>`;
   h+=`</div><div class="card" id="cloudCard"></div>`;
   h+=`<div class="card"><h2>💾 Резервная копия</h2>
     <div class="muted">Скопируй копию и сохрани её (например, в Заметках). На новом телефоне вставь её сюда и нажми «Восстановить».</div>
@@ -1138,7 +1139,7 @@ function renderHistory(){
     <div class="row"><button class="btn main" id="importBtn" style="flex:1">Восстановить из копии</button></div>
     <div class="row"><button class="btn" id="resetBtn" style="color:var(--danger);flex:1">Очистить всё</button></div></div>`;
   document.getElementById("page-history").innerHTML=h;
-  if(window.renderCloud) renderCloud();
+  if(window.renderCloud) renderCloud(); if(window.renderHC) renderHC();
 }
 const _rr=renderRules;
 renderRules=function(){_rr();const cards=document.querySelectorAll("#page-rules .card");const c=cards[cards.length-1];
@@ -1337,5 +1338,6 @@ cloudInit();
 
 renderAll();
 </script>
+<script src="hc.js"></script>
 </body>
 </html>

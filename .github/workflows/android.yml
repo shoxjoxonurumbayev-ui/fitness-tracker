@@ -1,0 +1,46 @@
+name: Android APK (синхронизация с Samsung Health)
+
+on:
+  push:
+    paths:
+      - "android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.11.1"
+      - name: Prepare key and icon
+        run: |
+          if [ ! -f android/app/debug.keystore ]; then
+            keytool -genkeypair -keystore android/app/debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            git config user.name "github-actions"
+            git config user.email "github-actions@users.noreply.github.com"
+            git add android/app/debug.keystore
+            git commit -m "Ключ подписи APK (создан один раз)"
+            git push
+          fi
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          cp icon-192.png android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+      - name: Build APK
+        run: gradle -p android :app:assembleDebug --no-daemon
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk fitsync.apk
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: apk
+          name: "Фитнес · часы (APK)"
+          body: "Приложение синхронизации трекера с Samsung Health. Скачай fitsync.apk на телефон и установи."
+          files: fitsync.apk
+          make_latest: true

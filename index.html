@@ -967,8 +967,8 @@ function setNote(ns,prefix){const s=sess(),C=curEx(ns.id,s),e=C.e,last=db.last[n
 function finNote(){const p=PLAN[db.variant][db.day];return {title:"🎉 Силовая закончена!",opt:{body:"Дальше: "+CARDIO[p.cardio],tag:"rest",renotify:true,vibrate:[300,120,300,120,300],icon:"icon-192.png"}};}
 async function buildQueue(prefix,skip){const L=allLeft().slice(skip||0);if(!L.length)return null;
   const head=setNote(L[0],prefix),im=await frameURL(head.anim);if(im)head.opt.image=im;
-  head.opt.data.q=L.slice(1).map(ns=>{const x=setNote(ns,"⏱ Отдых окончен · ");return {title:x.title,opt:x.opt};});
-  head.opt.data.fin=finNote();return head;}
+  head.opt.data.q=L.slice(1).map(ns=>{const x=setNote(ns,"⏱ Отдых окончен · ");return {title:x.title,opt:x.opt,anim:x.anim};});await cacheFrames(L.map(ns=>setNote(ns,"").anim));
+head.opt.data.fin=finNote();return head;} const _fdone=new Set();async function cacheFrames(ids){try{const c=await caches.open("fit-state");for(const id of new Set(ids)){if(!id||_fdone.has(id))continue;const u=await frameURL(id);if(!u)continue;const b=await (await fetch(u)).blob();await c.put("/frame/"+id,new Response(b,{headers:{"Content-Type":"image/png"}}));_fdone.add(id);}}catch(e){}}
 async function sendNext(prefix){if(!notifyOn)return;const h=await buildQueue(prefix);
   if(!h){const f=finNote();await showWatch(f.title,f.opt);return;} await showWatch(h.title,h.opt);}
 let swRestUntil=0;

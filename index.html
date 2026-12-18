@@ -835,6 +835,52 @@ function beep(){
 document.querySelectorAll(".timer [data-t]").forEach(b=>b.onclick=()=>startTimer(+b.dataset.t));
 document.getElementById("timerStop").onclick = ()=>{ clearInterval(timerInt); clock.className="clock"; clock.textContent="1:30"; document.getElementById("timerLabel").textContent="Отдых между подходами"; };
 
+/* ======================= УВЕДОМЛЕНИЯ ТАЙМЕРА (на часы) ======================= */
+let notifyOn=false, endT=null;
+try{notifyOn=localStorage.getItem("fit_notify")==="1"&&"Notification" in window&&Notification.permission==="granted";}catch(e){}
+function notifyBtnUpd(){const b=document.getElementById("notifBtn");if(b){b.textContent=notifyOn?"🔔":"🔕";b.title=notifyOn?"Уведомления включены":"Включить уведомления на часы";}}
+async function restNotify(){
+  if(!notifyOn)return;
+  const opt={body:"Следующий подход! 💪",tag:"rest",renotify:true,vibrate:[300,120,300,120,300],icon:"icon-192.png",badge:"icon-192.png"};
+  try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();if(reg){await reg.showNotification("⏱ Отдых окончен",opt);return;}}catch(e){}
+  try{new Notification("⏱ Отдых окончен",opt);}catch(e){}
+}
+function startTimer(sec){
+  timerEnd=Date.now()+sec*1000;
+  clearInterval(timerInt);clearTimeout(endT);
+  clock.className="clock run";
+  document.getElementById("timerLabel").textContent="Отдыхай…";
+  tick();timerInt=setInterval(tick,250);
+  endT=setTimeout(tick,sec*1000+50);
+}
+function tick(){
+  const left=Math.max(0,Math.ceil((timerEnd-Date.now())/1000));
+  clock.textContent=fmt(left);
+  if(left<=0&&timerEnd){
+    timerEnd=0;clearInterval(timerInt);clearTimeout(endT);clock.className="clock end";
+    document.getElementById("timerLabel").textContent="Следующий подход!";
+    try{navigator.vibrate&&navigator.vibrate([200,100,200]);}catch(e){}
+    beep();restNotify();
+  }
+}
+(function(){
+  const bar=document.getElementById("timerBar")||document.querySelector(".timer");
+  const stop=document.getElementById("timerStop");
+  const b=document.createElement("button");b.className="btn small";b.id="notifBtn";
+  bar.insertBefore(b,stop);notifyBtnUpd();
+  b.onclick=async()=>{
+    if(!("Notification" in window)){alertBox("Этот браузер не умеет уведомления. Установи трекер на главный экран.");return;}
+    if(notifyOn){notifyOn=false;try{localStorage.setItem("fit_notify","0");}catch(e){}notifyBtnUpd();alertBox("Уведомления выключены");return;}
+    let p=Notification.permission;
+    if(p!=="granted"){try{p=await Notification.requestPermission();}catch(e){}}
+    if(p==="granted"){notifyOn=true;try{localStorage.setItem("fit_notify","1");}catch(e){}notifyBtnUpd();alertBox("🔔 Уведомления включены");
+      try{const reg=navigator.serviceWorker&&await navigator.serviceWorker.getRegistration();const o={body:"Так будет приходить сигнал об окончании отдыха",tag:"rest",icon:"icon-192.png"};reg?reg.showNotification("Проверка уведомления ✅",o):new Notification("Проверка уведомления ✅",o);}catch(e){}}
+    else alertBox("Уведомления запрещены. Разреши их в настройках сайта/приложения.");
+  };
+  document.querySelectorAll(".timer [data-t]").forEach(x=>x.onclick=()=>startTimer(+x.dataset.t));
+  document.addEventListener("visibilitychange",()=>{if(timerEnd)tick();});
+})();
+
 /* ======================= ЗАМЕРЫ ТЕЛА ======================= */
 const MEAS=[
  {k:"weight",n:"Вес",u:"кг",down:1,tip:"Утром натощак, после туалета, в одном белье. На одних и тех же весах."},

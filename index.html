@@ -1000,6 +1000,14 @@ function restNotify(){
   if(notifyOn&&navigator.serviceWorker&&navigator.serviceWorker.controller)return;
   return sendNext("⏱ Отдых окончен · ");}
 if(navigator.serviceWorker)document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncSW();});
+/* ======================= ЧАСЫ v10: на последнем подходе — следующее упражнение с фото ======================= */
+const _sn10=setNote;setNote=function(ns,p){const x=_sn10(ns,p);
+  if(ns.i===ns.total-1){const P=PLAN[db.variant][db.day],id2=P.ex[ns.n+1];
+    if(id2){const C2=curEx(id2,sess());
+      x.title=(p||"")+`Последний подход ${ns.total}/${ns.total}: `+curEx(ns.id,sess()).e.n;
+      x.opt.body+=`\n➡️ Дальше: ${C2.e.n}`+(C2.e.m&&C2.e.m.length?`\n🔴 ${C2.e.m.map(m=>MUSCLE_NAMES[m]).join(", ")}`:"")+`\n📷 на фото — следующее упражнение`;
+      if(C2.anim)x.anim=C2.anim;}}
+  return x;};
 /* ======================= ПОНЯТНАЯ АНИМАЦИЯ (призрак, стрелка, фазы) ======================= */
 function endPoses(def){
   if(!def._p){def._p=[poseAt(def,0),poseAt(def,1)];}

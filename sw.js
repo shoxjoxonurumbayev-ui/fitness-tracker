@@ -1,4 +1,4 @@
-const CACHE = "fitness-v9";
+const CACHE = "fitness-v10";
 const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE && k !== "fit-state").map(k => caches.delete(k))))); self.clients.claim(); });
@@ -40,7 +40,9 @@ async function chain(d){
   const my = ++schedId, rest = d.rest || 90;
   const {n} = await nextItem(d.q, d.fin);
   if (!n){ await showNext(d.q, d.fin); return; }
-  await self.registration.showNotification("⏱ Отдых " + rest + " сек", {body:"Дальше: " + n.title.replace("⏱ Отдых окончен · ",""), tag:"rest", silent:true, icon:"icon-192.png"});
+  const ro = {body:"Дальше: " + n.title.replace("⏱ Отдых окончен · ",""), tag:"rest", silent:true, icon:"icon-192.png"};
+  if (n.opt && n.opt.data && n.opt.data.i === 0){ const wi = await withImage(n); if (wi.image) ro.image = wi.image; ro.body = "Готовься: " + n.title.replace("⏱ Отдых окончен · ","") + (n.opt.body ? "\n" + n.opt.body : ""); }
+  await self.registration.showNotification("⏱ Отдых " + rest + " сек", ro);
   await sleep(rest * 1000);
   if (my !== schedId) return;
   await showNext(d.q, d.fin);

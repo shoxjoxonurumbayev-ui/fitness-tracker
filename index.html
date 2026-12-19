@@ -985,6 +985,21 @@ if(navigator.serviceWorker){navigator.serviceWorker.addEventListener("message",e
   if(m.act==="done2"&&m.data){applyPendingDone();if(m.data.day===db.day&&m.data.variant===db.variant){markDone(m.data.id,m.data.i);if(m.data.q&&m.data.q.length){startTimerBase(m.data.rest||90);swRestUntil=timerEnd+15000;}}}});
   addEventListener("load",applyPendingDone);document.addEventListener("visibilitychange",()=>{if(!document.hidden)applyPendingDone();});}
 document.getElementById("timerStop").addEventListener("click",()=>{swRestUntil=0;timerEnd=0;try{navigator.serviceWorker.controller&&navigator.serviceWorker.controller.postMessage({act:"cancel"});}catch(e){}});
+/* ======================= ЧАСЫ v8: одна очередь в sw.js, без повторов ======================= */
+let _syncT=null;
+function syncSW(){clearTimeout(_syncT);_syncT=setTimeout(async()=>{try{
+  const c=navigator.serviceWorker&&navigator.serviceWorker.controller;if(!c)return;
+  const L=allLeft(),items=L.map(ns=>{const x=setNote(ns,"⏱ Отдых окончен · ");return {title:x.title,opt:x.opt,anim:x.anim};});
+  await cacheFrames(items.map(x=>x.anim));
+  c.postMessage({act:"sync",items,fin:finNote(),day:db.day,variant:db.variant});}catch(e){}},400);}
+const _save8=save;save=function(){_save8();syncSW();};
+const _rw8=renderWorkout;renderWorkout=function(){_rw8();syncSW();};
+function restNotify(){
+  if(Date.now()-timerEnd>10000)return;
+  if(Date.now()<swRestUntil){swRestUntil=0;return;}
+  if(notifyOn&&navigator.serviceWorker&&navigator.serviceWorker.controller)return;
+  return sendNext("⏱ Отдых окончен · ");}
+if(navigator.serviceWorker)document.addEventListener("visibilitychange",()=>{if(!document.hidden)syncSW();});
 /* ======================= ПОНЯТНАЯ АНИМАЦИЯ (призрак, стрелка, фазы) ======================= */
 function endPoses(def){
   if(!def._p){def._p=[poseAt(def,0),poseAt(def,1)];}

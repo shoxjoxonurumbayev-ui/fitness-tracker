@@ -480,8 +480,16 @@ const EX = {
   tricmachine:{n:"Жим в тренажёре на трицепс", s:3, r:"8–12", tip:"Спина прижата к спинке, локти вдоль корпуса. Выжимай рукояти вниз силой трицепса, без рывков."},
   ohtri:{n:"Разгибания рук из-за головы на блоке", s:3, r:"10–12", tip:"Стань спиной к блоку, канат за головой. Локти смотрят вперёд и не разводятся, разгибай руки вверх-вперёд."},
 };
-/* Новые упражнения: анимация похожего тренажёра, свои мышцы */
-[["calflp","legpress",["calves"]],["reardelt","pecdeck",["shoulders","traps"]],["pullover","pulldown",["lats"]],["scott","cablecurl",["biceps"]],["ropepush","triceps",["triceps"]],["tricmachine","dips",["triceps"]],["ohtri","triceps",["triceps"]]].forEach(([id,from,m])=>{ if(ANIM[from]&&!ANIM[id]) ANIM[id]=Object.assign({},ANIM[from],{m}); });
+/* Новые упражнения: свои анимации */
+Object.assign(ANIM,{
+  calflp:{m:["calves"],f:[{hip:[64,122],t:-58,foot:[110,70],toe:[124,60],hand:[70,124],eb:1,kb:-1,fo:30},{hip:[64,122],t:-58,foot:[116,64],toe:[124,60],hand:[70,124],eb:1,kb:-1,fo:30}],eq:ANIM.legpress.eq},
+  reardelt:{m:["shoulders","traps"],f:[{hip:[96,112],t:-2,foot:[134,148],hand:[150,74],eb:1},{hip:[96,112],t:-2,foot:[134,148],hand:[66,78],eb:1}],eq:[{frame:[[60,150],[170,150]],w:4},{pad:[76,116,44,8]},{frame:[[96,124],[96,150]],w:5},{frame:[[164,150],[164,20]],w:5},{pad:[112,60,8,44]},{handle:"ha",front:1}]},
+  pullover:{m:["lats"],f:[{hip:[90,80],t:22,foot:[96,148],hand:[146,10],eb:1},{hip:[90,80],t:22,foot:[96,148],hand:[120,90],eb:1}],eq:[{stack:[164,30]},{frame:[[176,-8],[150,-8]],w:5},{cable:["stack",[174,-4],[152,-4],"ha"]},{handle:"ha",dir:[0,1],front:1}]},
+  scott:{m:["biceps"],f:[{hip:[78,118],t:14,foot:[110,148],hand:[150,112],eb:-1},{hip:[78,118],t:14,foot:[110,148],hand:[112,62],eb:-1}],eq:[{frame:[[50,150],[150,150]],w:4},{pad:[58,122,40,8]},{frame:[[78,130],[78,150]],w:5},{frame:[[120,150],[120,98]],w:5},{pad:[104,92,34,8]},{handle:"ha",front:1}]},
+  ropepush:{m:["triceps"],f:[{hip:[96,80],t:8,foot:[102,148],hand:[122,54],eb:-1},{hip:[96,80],t:8,foot:[102,148],hand:[106,104],eb:-1}],eq:[{stack:[164,30]},{frame:[[176,-8],[144,-8]],w:5},{cable:["stack",[174,-4],[146,-4],"ha"]},{handle:"ha",dir:[0,1],front:1}]},
+  tricmachine:{m:["triceps"],f:[{hip:[90,116],t:-2,foot:[128,148],hand:[106,74],eb:-1},{hip:[90,116],t:-2,foot:[128,148],hand:[108,114],eb:-1}],eq:[{frame:[[56,150],[150,150]],w:4},{pad:[70,120,44,8]},{padLine:["backLo","backHi"],h:9,off:-1},{frame:[[90,128],[90,150]],w:5},{frame:[[140,150],[140,60]],w:5},{lever:[[140,70],"ha"],w:4,front:1},{handle:"ha",front:1},{plate:[140,70]}]},
+  ohtri:{m:["triceps"],f:[{hip:[96,80],t:-14,foot:[100,148],hand:[70,40],eb:1},{hip:[96,80],t:-14,foot:[100,148],hand:[120,-6],eb:1}],eq:[{stack:[30,40]},{frame:[[20,-8],[20,150]],w:4},{cable:["stack",[24,142],[40,142],"ha"]},{handle:"ha",dir:[0,1],front:1}]}
+});
 Object.keys(EX).forEach(id=>{ EX[id].m = (ANIM[id]&&ANIM[id].m)||[]; });
 
 
